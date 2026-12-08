@@ -2,5 +2,10 @@
 declare module "cc" {
     export const sys: {
         readonly platform: string;
+        readonly os: string;
+    };
+
+    export const game: {
+        frameRate: number;
     };
 }
