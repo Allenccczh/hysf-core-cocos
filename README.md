@@ -7,7 +7,7 @@
 在 Cocos Creator 项目的根目录安装发布标签。
 
 ```powershell
-npm install "git+https://github.com/Allenccczh/hysf-core-cocos.git#v0.2.0"
+npm install "git+https://github.com/Allenccczh/hysf-core-cocos.git#v0.1.0"
 ```
 
 将项目生成或更新的 `package.json` 和 `package-lock.json` 一起提交。其他成员拉取项目后可以用 `npm ci` 安装锁定版本。`@dn-sdk/minigame@1.5.11` 会随包安装，其初始化由接入项目负责。
