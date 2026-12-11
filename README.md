@@ -30,8 +30,26 @@ npm install "git+https://github.com/Allenccczh/hysf-core-cocos.git#v0.2.0"
 业务脚本统一从包根 `@hysf/core-cocos` 导入（包清单通过 `exports` 仅暴露包根入口，提供 ESM 与 `.d.ts` 类型声明）：
 
 ```typescript
-import { AppConfig, ContentVariant, PLATFORM_TYPE, PlatformManager, SdkEvent } from "@hysf/core-cocos";
-import type { AppConfigItem, PlatformBase, PlatformShowInfo } from "@hysf/core-cocos";
+import {
+    AppConfig,
+    AudioManager,
+    ContentVariant,
+    CoreLog,
+    HttpJsonRequester,
+    LoadPipeline,
+    LogCategory,
+    LogConfig,
+    NodePool,
+    PLATFORM_TYPE,
+    PlatformManager,
+    RecordControl,
+    ResourceManager,
+    SafeAreaFitter,
+    SdkEvent,
+    UIBase,
+    UIManager,
+} from "@hysf/core-cocos";
+import type { AppConfigItem, PlatformBase, PlatformShowInfo, ResourceHandle } from "@hysf/core-cocos";
 ```
 
 业务代码优先依赖 `AppConfig`、`PlatformManager`、`PlatformBase`、`ContentVariant` 等通用入口；除非明确需要某渠道特有扩展（见[渠道特有扩展](<docs/Platform.md#channel-extensions>)），不要直接实例化具体渠道适配器类。
@@ -42,21 +60,37 @@ import type { AppConfigItem, PlatformBase, PlatformShowInfo } from "@hysf/core-c
 
 | 业务需求 | 模块 | 使用说明 |
 | --- | --- | --- |
+| 分类日志开关、自定义标签与错误保护 | Log | [分类日志配置](<docs/Log.md>) |
+| 强类型同步事件发布、订阅与令牌退订 | Common / Events | [事件总线](<docs/Common.md#events>) |
+| 顺序／并发命令、父子命令、失败传播与异步包装 | Common / Commands | [命令调度](<docs/Common.md#commands>) |
+| 模块正序启动、逐帧更新、失败回滚与反序停止 | Common / Modules | [模块生命周期](<docs/Common.md#modules>) |
+| 纯 TypeScript 单例基类 | Common / Singletons | [单例](<docs/Common.md#singletons>) |
+| 基础类型本地键值存储 | Common / Storage | [LocalStorage](<docs/Common.md#storage>) |
+| Unix 秒、本地日／周／月重置边界与数字格式化 | Common / TimeAssit | [时间工具](<docs/Common.md#time-assit>) |
+| 本地整数记录、日／周／月周期计数与限次 | Record | [记录与周期计数](<docs/Record.md>) |
+| 带超时与重试的轻量 HTTP 文本／JSON 请求 | Net | [HTTP 请求](<docs/Net.md>) |
+| 分阶段 DAG 加载编排、带权重命令与进度汇总 | Load | [加载编排与进度](<docs/Load.md>) |
+| 独立 Prefab 节点实例池（预热／借出／归还／关闭） | Pool | [节点对象池](<docs/Pool.md>) |
+| Bundle 资源句柄、远程图片、托管节点池与场景切换 | Resource | [资源与场景管理](<docs/Resource.md>) |
+| 分层界面管理、异步退场、缓存打开栈与安全区容器适配 | UI | [界面管理与安全区](<docs/UI.md>) |
+| 2D 背景音乐防竞态切歌、同帧合批音效与中断联动 | Audio | [2D 音频管理](<docs/Audio.md>) |
 | 识别当前运行渠道、按平台生成远端配置地址 | PlatformType | [平台识别与配置地址](<docs/AppConfig.md#platform-type>) |
 | 马甲 Game ID 注册、选用与多渠道广告位／分享／订阅配置 | AppConfig | [应用配置管理](<docs/AppConfig.md#app-config>) |
 | 平台初始化、登录、激励／插屏广告、分享、侧边栏与桌面入口、回前台监听 | Platform SDK | [平台接入与能力矩阵](<docs/Platform.md#support>) |
 | 微信授权按钮／音频中断、抖音信息流订阅、快手常用入口、B 站退出等 | Platform SDK | [渠道特有扩展](<docs/Platform.md#channel-extensions>) |
 | 桌面或移动浏览器本地预览指定 Game ID 与渠道内容变体 | ContentVariant | [内容变体预览](<docs/ContentVariant.md>) |
+| 将存量 Cocos 项目（如 `richKnit`）渐进迁移到本核心库 | Migration | [存量项目迁移指南](<docs/MigrationGuide.md>) |
 
 ## 接入前必读
 
 按业务场景所需的能力选择以下接入步骤。
 
-1. **先注册并选用应用配置**：在启动阶段通过 `AppConfig.register` 注册马甲配置（`gameID` 必须为正整数），并调用 `AppConfig.setCurrentGameID` 选定当前马甲，早于广告、分享或订阅调用，见[应用配置管理](<docs/AppConfig.md#app-config>)。
-2. **启动时初始化并尽早获取平台实例**：调用 `PlatformManager.getInstance().init(...)` 后，尽早调用一次 `getPlatform()` 完成冷启动参数采集与原生 `onShow` 监听注册；不要在业务交互发生时才首次初始化原生监听，见[平台接入说明](<docs/Platform.md>)。
-3. **按渠道矩阵处理模拟与不支持能力**：桌面浏览器（`WINDOWS`）和移动浏览器（`WEBMOBILE`）仅模拟激励广告与分享成功，不支持原生登录、插屏和侧边栏；**微信插屏当前已禁用**、哔哩哔哩当前不支持插屏，见[渠道能力支持矩阵](<docs/Platform.md#support>)。
-4. **明确事件与第三方 SDK 边界**：`SdkEvent` 中仅有部分事件由平台适配器主动触发，业务监听前请核对[事件触发清单](<docs/Platform.md#sdk-events>)；随包安装的 `@dn-sdk/minigame` 由业务项目自行初始化。
-5. **正确使用内容变体预览**：`ContentVariant` 覆盖仅在桌面与移动浏览器生效，小游戏运行环境始终返回实际 `AppConfig` 与实际渠道，见[内容变体预览](<docs/ContentVariant.md>)。
+1. **先配置日志**：在业务启动入口调用 `CoreLog.configure(LogConfig.createDefault())`，早于平台与其他模块输出日志；漏配时首次实际输出会附带一次 Warning，见[日志配置](<docs/Log.md>)。
+2. **需要命令时接入帧循环**：先通过 `CommandScheduler.getInstance()` 登记调度器，再由项目唯一宿主驱动 `ModuleManager.getInstance()` 的 `start()`、`tick(dt)` 与 `stop()`，见[模块生命周期](<docs/Common.md#modules>)。
+3. **先注册并选用应用配置**：在启动阶段通过 `AppConfig.register` 注册马甲配置（`gameID` 必须为正整数），并调用 `AppConfig.setCurrentGameID` 选定当前马甲，早于广告、分享或订阅调用，见[应用配置管理](<docs/AppConfig.md#app-config>)。
+4. **启动时初始化并尽早获取平台实例**：调用 `PlatformManager.getInstance().init(...)` 后，尽早调用一次 `getPlatform()` 完成冷启动参数采集、原生 `onShow` 监听注册与广告预初始化，见[平台接入说明](<docs/Platform.md>)。
+5. **按渠道矩阵处理模拟与不支持能力**：桌面浏览器（`WINDOWS`）和移动浏览器（`WEBMOBILE`）仅模拟激励广告与分享成功，不支持原生登录、插屏和侧边栏；**微信插屏当前已禁用**、哔哩哔哩当前不支持插屏，见[渠道能力支持矩阵](<docs/Platform.md#support>)。
+6. **明确事件、网络与第三方 SDK 边界**：`SdkEvent` 中仅有部分事件由平台适配器主动触发，业务监听前请核对[事件触发清单](<docs/Platform.md#sdk-events>)；随包安装的 `@dn-sdk/minigame` 由业务项目自行初始化。
 
 ## 升级、开发与发布
 

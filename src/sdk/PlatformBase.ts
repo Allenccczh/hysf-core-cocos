@@ -1,5 +1,7 @@
 import { AppConfig } from "../AppConfig.js";
 import type { AppConfigItem } from "../AppConfig.js";
+import { CoreLog } from "../log/CoreLog.js";
+import { LogCategory } from "../log/LogCategory.js";
 import { PLATFORM_TYPE } from "../PlatformType.js";
 import { SdkEvent } from "./SdkEvent.js";
 import type {
@@ -712,9 +714,9 @@ export abstract class PlatformBase {
         this.m_sdk.reportScene({ sceneId: sceneID, costTime: cost });
     }
 
-    // 将平台调试信息输出到控制台。
+    // 将平台调试信息通过 CoreLog 的 Platform 分类输出。
     public log(...args: unknown[]): void {
-        console.log(...args);
+        CoreLog.log(LogCategory.Platform, ...args);
     }
 
     // 标识通用平台日志所属的渠道。
@@ -729,7 +731,7 @@ export abstract class PlatformBase {
 
     // 输出带渠道前缀的警告日志，并保留附加对象或异常上下文。
     protected logWarn(message: string, ...args: unknown[]): void {
-        console.warn(`${this.logPrefix} ${message}`, ...args);
+        CoreLog.warn(LogCategory.Platform, `${this.logPrefix} ${message}`, ...args);
     }
 
     // 读取冷启动参数，供需要补充宿主应用信息的渠道覆盖。

@@ -1,5 +1,7 @@
 import { game } from "cc";
 import type { AppConfigItem } from "../AppConfig.js";
+import { CoreLog } from "../log/CoreLog.js";
+import { LogCategory } from "../log/LogCategory.js";
 import { PLATFORM_TYPE } from "../PlatformType.js";
 import { PlatformBase } from "./PlatformBase.js";
 import type { PlatformEventHandler, PlatformResultCallback } from "./PlatformBase.js";
@@ -89,15 +91,19 @@ export class PlatformBytedance extends PlatformBase {
         });
     }
 
-    // 同时写入抖音原生日志管理器与控制台，确保开发者工具和真机日志都能看到。
+    // 同时写入抖音原生日志管理器与控制台，受 LogCategory.Platform 开关控制。
     public log(...args: unknown[]): void {
-        this.m_logManager?.log(...args);
+        if (CoreLog.isEnabled(LogCategory.Platform)) {
+            this.m_logManager?.log(...args);
+        }
         super.log(...args);
     }
 
     // 警告日志同时写入抖音原生日志管理器与控制台，保留告警级别。
     protected logWarn(message: string, ...args: unknown[]): void {
-        this.m_logManager?.log(`${this.logPrefix} [WARN] ${message}`, ...args);
+        if (CoreLog.isEnabled(LogCategory.Platform)) {
+            this.m_logManager?.log(`${this.logPrefix} [WARN] ${message}`, ...args);
+        }
         super.logWarn(message, ...args);
     }
 

@@ -60,7 +60,7 @@ export const APP_CONFIGS: readonly AppConfigItem[] = [
 
 ```typescript
 import { log } from "cc";
-import { AppConfig, PLATFORM_TYPE, PlatformManager, SdkEvent } from "@hysf/core-cocos";
+import { AppConfig, CoreLog, LogConfig, PLATFORM_TYPE, PlatformManager, SdkEvent } from "@hysf/core-cocos";
 import type { PlatformBase, PlatformEventHandler } from "@hysf/core-cocos";
 import { APP_CONFIGS, CURRENT_GAME_ID } from "./QuickStartAppConfigs";
 
@@ -82,9 +82,10 @@ function defaultConfigUrl(platform: PLATFORM_TYPE): string {
     return `https://example.com/config/${PLATFORM_TYPE[platform]}.json`;
 }
 
-// 在游戏启动入口调用一次，完成应用配置注册、马甲选用与平台适配器初始化。
+// 在游戏启动入口调用一次，完成日志配置、应用配置注册、马甲选用与平台适配器初始化。
 export function bootstrapPlatform(options: PlatformBootstrapOptions = {}): PlatformBootstrapResult {
     if (!m_configsRegistered) {
+        CoreLog.configure(LogConfig.createDefault());
         for (const item of APP_CONFIGS) {
             AppConfig.register(item);
         }

@@ -55,7 +55,7 @@ npm test
 
 - `pretest` 会自动先运行 `npm run build`，再使用 Node 内置测试运行器执行 `tests/*.test.mjs`。
 - 由于部分源码从 `"cc"` 导入 `sys` 和 `game`，测试进程通过 `tests/register-cc-mock.mjs` 注册 ESM 模块钩子，将 `"cc"` 重定向到可控的 `tests/cc-mock.mjs`，不修改任何生产代码导入路径，也不引入第三方测试框架。
-- 当前覆盖范围：`AppConfig` 校验与幂等、`PlatformType` 六渠道识别、`ContentVariant` 优先级解析、`PlatformManager` 生命周期、广告互斥／重试／坏死重建／超时保护、抖音侧边栏双规则与 `getAppInfoSync` 兜底、多播 `addShowListener` 异常隔离、微信分享超时保护以及快手／B 站特有规则。
+- 当前覆盖范围：`Log` 分类配置与错误保护、`Common`（`Singleton` / `EventBus` / `ModuleManager` / `CommandScheduler` / `LocalStorage` / `TimeAssit`）、`Record`、`Net`、`Load`（`LoadCommand` / `LoadProgressTracker` / `LoadPipeline`）、`Pool`（`NodePool`）、`Resource`（`ResourceHandle` / `ResourceManager` / `SwitchSceneCommand`）、`UI`（`UIBase` / `UIManager` / `SafeAreaFitter`）、`Audio`（2D `AudioManager`），以及 `AppConfig`、`PlatformType`、`ContentVariant`、`PlatformManager` 与四渠道适配器。
 
 ## 平台 SDK 测试场景
 
@@ -75,7 +75,7 @@ npm --prefix examples/platform-sdk-test ci
 用 **Cocos Creator 3.8.8** 打开 `examples/platform-sdk-test`，在资源管理器双击 `PlatformSdkTest`，选择浏览器预览：
 
 - 桌面浏览器显示 `WINDOWS`，移动浏览器显示 `WEBMOBILE`。
-- 场景运行时会自动按 11×2 网格铺齐全部 Cocos 平台能力入口：登录、分享、激励／插屏广告、侧边栏检测与跳转、桌面快捷方式查询与添加、用户授权／设置／资料、订阅消息查询与请求、短振动、帧率切换、云存储、保存相册、版本更新管理器、场景上报与环境信息、`ContentVariant` 变体切换，以及当前渠道特有能力。
+- 场景运行时会自动按 12×2 网格铺齐全部 Cocos 平台能力入口（登录、分享、激励／插屏广告、侧边栏检测与跳转、桌面快捷方式查询与添加、用户授权／设置／资料、订阅消息查询与请求、短振动、帧率切换、云存储、保存相册、版本更新管理器、场景上报与环境信息、`ContentVariant` 变体切换、渠道特有能力），并在末行提供 **自检底层模块**（一键验证 `CoreLog`/`EventBus`/`Record`/`TimeAssit`/`ModuleManager`/`CommandScheduler`/`LoadPipeline`/`UIManager`/`SafeAreaFitter`/`AudioManager`）与 **切换诊断日志**（运行时开关 `Resource`/`Pool`/`Load`/`Command` 分类日志）。
 - 在浏览器预览中，激励广告与分享返回模拟成功，`ContentVariant` 可切换预览变体，其余原生小游戏能力会按不支持处理并输出 `[Core.Platform] <CHANNEL> ...` 诊断日志。
 
 ### 渠道真机测试

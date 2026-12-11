@@ -8,6 +8,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import { AppConfig } from "../AppConfig.js";
+import { CoreLog } from "../log/CoreLog.js";
+import { LogCategory } from "../log/LogCategory.js";
 import { PLATFORM_TYPE } from "../PlatformType.js";
 import { SdkEvent } from "./SdkEvent.js";
 const DEFAULT_REWARD_AD_CLOSE_TIMEOUT_MS = 90000;
@@ -596,9 +598,9 @@ export class PlatformBase {
         this.logInfo(`上报场景开始（sceneID=${sceneID}, cost=${cost}）。`);
         this.m_sdk.reportScene({ sceneId: sceneID, costTime: cost });
     }
-    // 将平台调试信息输出到控制台。
+    // 将平台调试信息通过 CoreLog 的 Platform 分类输出。
     log(...args) {
-        console.log(...args);
+        CoreLog.log(LogCategory.Platform, ...args);
     }
     // 标识通用平台日志所属的渠道。
     get logPrefix() {
@@ -610,7 +612,7 @@ export class PlatformBase {
     }
     // 输出带渠道前缀的警告日志，并保留附加对象或异常上下文。
     logWarn(message, ...args) {
-        console.warn(`${this.logPrefix} ${message}`, ...args);
+        CoreLog.warn(LogCategory.Platform, `${this.logPrefix} ${message}`, ...args);
     }
     // 读取冷启动参数，供需要补充宿主应用信息的渠道覆盖。
     readInitialLaunchOptions() {

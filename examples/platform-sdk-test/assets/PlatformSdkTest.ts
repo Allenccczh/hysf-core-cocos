@@ -1,7 +1,9 @@
 import { _decorator, Button, Component, error, instantiate, isValid, Label, log, Node, UITransform, warn } from "cc";
 import {
     AppConfig,
+    CommandScheduler,
     ContentVariant,
+    ModuleManager,
     PLATFORM_TYPE,
     PlatformBl,
     PlatformBytedance,
@@ -11,6 +13,7 @@ import {
     SdkEvent,
 } from "@hysf/core-cocos";
 import type { AppConfigItem, PlatformAuthState, PlatformBase, PlatformShowInfo } from "@hysf/core-cocos";
+import { runCoreModulesSmokeTest, toggleVerboseCoreLogs } from "./CoreModulesSmokeTest";
 import { bootstrapPlatform } from "./PlatformBootstrap";
 import { CURRENT_GAME_ID, TEST_ALBUM_IMAGE_PATH } from "./QuickStartAppConfigs";
 
@@ -35,11 +38,11 @@ const VARIANT_PRESETS: ReadonlyArray<{ label: string; gameID: number | null; pla
     { label: "4004 / BILIBILI", gameID: 4004, platform: PLATFORM_TYPE.BILIBILI },
 ];
 
-const GRID_START_Y = 296;
-const GRID_ROW_STEP = 54;
+const GRID_START_Y = 304;
+const GRID_ROW_STEP = 50;
 const GRID_COL_X = [-166, 166] as const;
 const BUTTON_WIDTH = 316;
-const BUTTON_HEIGHT = 46;
+const BUTTON_HEIGHT = 42;
 const PREVIEW_CALLBACK_TIMEOUT_MS = 1200;
 
 interface ButtonSpec {
@@ -145,6 +148,7 @@ export class PlatformSdkTest extends Component {
     private m_busy = false;
     private m_targetFrameRate = 60;
     private m_variantIndex = 0;
+    private m_verboseLogsEnabled = false;
 
     // 通过 QuickStart 启动入口完成初始化，再构建完整测试按钮面板。
     protected onLoad(): void {
@@ -176,6 +180,13 @@ export class PlatformSdkTest extends Component {
                 configUrl,
             });
 
+            // 启动 ModuleManager 并注册 CommandScheduler，供底层命令与 LoadPipeline 逐帧推进。
+            CommandScheduler.getInstance();
+            const moduleManager = ModuleManager.getInstance();
+            if (!moduleManager.isStarted) {
+                moduleManager.start();
+            }
+
             this.buildButtonGrid(sdk);
             this.refreshInfoBanner("启动");
             this.m_statusLabel.string = `初始化完成（${appConfig.name}），可点击下方按钮逐项测试`;
@@ -187,8 +198,20 @@ export class PlatformSdkTest extends Component {
         }
     }
 
-    // 场景销毁时清理回前台订阅与所有测试按钮监听。
+    // 每帧推进 ModuleManager，驱动 CommandScheduler 等已注册模块。
+    protected update(dt: number): void {
+        const moduleManager = ModuleManager.getInstance();
+        if (moduleManager.isStarted) {
+            moduleManager.tick(dt);
+        }
+    }
+
+    // 场景销毁时清理回前台订阅、停止模块管理器并移除所有测试按钮监听。
     protected onDestroy(): void {
+        const moduleManager = ModuleManager.getInstance();
+        if (moduleManager.isStarted) {
+            moduleManager.stop();
+        }
         this.m_unsubscribeShow?.();
         this.m_unsubscribeShow = undefined;
         for (const { button, onClick } of this.m_buttonBindings) {
@@ -251,6 +274,8 @@ export class PlatformSdkTest extends Component {
             { name: "ReportScene", label: "上报场景/环境", onClick: this.testReportSceneAndInfo },
             { name: "ContentVariant", label: "切换内容变体", onClick: this.testCycleContentVariant },
             { name: "ChannelExtra", label: this.getChannelExtensionLabel(platform), onClick: this.testChannelExtension },
+            { name: "CoreSmoke", label: "自检底层模块", onClick: this.testCoreModules },
+            { name: "ToggleLog", label: "切换诊断日志", onClick: this.testToggleVerboseLogs },
         ];
 
         specs.forEach((spec, index) => {
@@ -743,6 +768,23 @@ export class PlatformSdkTest extends Component {
             platform.restartMiniProgramSync();
             return "当前平台不支持原生重启小游戏";
         });
+    }
+
+    // 端到端自检 Log / EventBus / Record / LoadPipeline / UIManager / SafeArea / 2D Audio。
+    private testCoreModules(): void {
+        void this.runTest("Core底层模块自检", async (platform) => {
+            const summary = await runCoreModulesSmokeTest(this.node, platform);
+            log("[PlatformSdkTest] Core 底层模块自检通过", summary.lines);
+            return `Core 自检全部通过（${summary.lines.length} 项）:\n${summary.lines.join(" | ")}`;
+        });
+    }
+
+    // 运行时切换高频诊断分类（Resource / Pool / Load / Command）的 CoreLog 开关。
+    private testToggleVerboseLogs(): void {
+        this.m_verboseLogsEnabled = !this.m_verboseLogsEnabled;
+        toggleVerboseCoreLogs(this.m_verboseLogsEnabled);
+        this.m_statusLabel.string =
+            `高频诊断日志（Resource/Pool/Load/Command）已${this.m_verboseLogsEnabled ? "开启" : "关闭"}，可在控制台观察 CoreLog 过滤效果`;
     }
 
     // 一次运行一项测试，并在场景仍有效时显示结果和恢复交互。
