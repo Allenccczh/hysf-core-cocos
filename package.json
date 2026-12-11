@@ -1,6 +1,6 @@
 {
   "name": "@hysf/core-cocos",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Shared platform SDK, app configuration, and content variant runtime for Hysf Cocos Creator projects.",
   "type": "module",
   "main": "./dist/index.js",

@@ -9,7 +9,7 @@
 1. 在业务项目根目录安装固定版本标签：
 
    ```powershell
-   npm install "git+https://github.com/Allenccczh/hysf-core-cocos.git#v0.2.0"
+   npm install "git+https://github.com/Allenccczh/hysf-core-cocos.git#v0.3.0"
    ```
 
 2. 创建 `QuickStartAppConfigs.ts`，集中定义项目的全部马甲 `AppConfigItem`（填写 `gameID` 与对应渠道广告位、分享和订阅参数）以及本次出包选用的 `CURRENT_GAME_ID`。

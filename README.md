@@ -6,7 +6,7 @@ Hysf Core Cocos 是面向 Cocos Creator 3.8.8 小游戏项目的共享运行库�
 
 ## 版本与安装
 
-- 当前包版本：**0.2.0**，版本及依赖以 [package.json](<package.json>) 为准。
+- 当前包版本：**0.3.0**，版本及依赖以 [package.json](<package.json>) 为准。
 - 目标引擎版本：**Cocos Creator 3.8.8**。
 - 开发仓库包含基于 Node 的核心逻辑单元测试（`npm test`）和 Creator 平台测试工程；自动化测试与浏览器预览仅验证通用逻辑与模拟行为，不代替各小游戏渠道真机验证。
 - 查阅文档时切换到项目锁定的版本标签或提交；升级时查阅目标版本，不将默认分支说明直接套用到旧版本。
@@ -14,7 +14,7 @@ Hysf Core Cocos 是面向 Cocos Creator 3.8.8 小游戏项目的共享运行库�
 在 Cocos Creator 项目的根目录安装固定版本标签：
 
 ```powershell
-npm install "git+https://github.com/Allenccczh/hysf-core-cocos.git#v0.2.0"
+npm install "git+https://github.com/Allenccczh/hysf-core-cocos.git#v0.3.0"
 ```
 
 将使用方项目生成或更新的 `package.json` 和 `package-lock.json` 一并纳入版本控制，不直接跟随开发分支；其他成员拉取后可使用 `npm ci` 安装锁定版本。`@dn-sdk/minigame@1.5.11` 会随包安装，但其初始化和上报由接入项目负责。
