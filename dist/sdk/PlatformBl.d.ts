@@ -10,5 +10,6 @@ export declare class PlatformBl extends PlatformBase {
     restartMiniProgramSync(): void;
     protected registerNativeEvents(): void;
     protected updateLaunchOptions(options?: PlatformLaunchOptions): void;
+    protected supportsInterstitialAd(): boolean;
     protected getRewardAdUnitId(config?: AppConfigItem): string | undefined;
 }

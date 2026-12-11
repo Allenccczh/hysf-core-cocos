@@ -4,7 +4,13 @@ import { PlatformBase } from "./PlatformBase.js";
 import { SdkEvent } from "./SdkEvent.js";
 const FEED_SCENE_SUFFIX = "3041";
 const SIDEBAR_SCENES = new Set(["021001", "021036", "101001", "101036"]);
+const SIDEBAR_LAUNCH_FROM = "homepage";
+const SIDEBAR_LOCATION = "sidebar_card";
 const DESKTOP_SCENES = new Set(["021020", "101020"]);
+// 规范化可选文本字段，缺失或非字符串时返回空字符串。
+function normalizeText(value) {
+    return typeof value === "string" ? value.trim() : "";
+}
 // 实现抖音小游戏特有的原生能力。
 export class PlatformBytedance extends PlatformBase {
     // 绑定抖音运行环境的原生 API。
@@ -16,10 +22,16 @@ export class PlatformBytedance extends PlatformBase {
         game.frameRate = frameRate;
         super.setFrameRate(frameRate);
     }
-    // 判断抖音小游戏是否从侧边栏场景进入。
+    // 判断抖音小游戏是否从侧边栏场景或侧边栏卡片入口进入。
     checkSideBar() {
-        var _a;
-        return SIDEBAR_SCENES.has((_a = this.enterScene) !== null && _a !== void 0 ? _a : "");
+        var _a, _b, _c, _d, _e, _f;
+        const normalizedScene = (_b = (_a = this.enterScene) === null || _a === void 0 ? void 0 : _a.trim()) !== null && _b !== void 0 ? _b : "";
+        if (SIDEBAR_SCENES.has(normalizedScene)) {
+            return true;
+        }
+        const launchFrom = normalizeText((_d = (_c = this.m_launchOptions) === null || _c === void 0 ? void 0 : _c.launchFrom) !== null && _d !== void 0 ? _d : (_e = this.m_launchOptions) === null || _e === void 0 ? void 0 : _e.launch_from);
+        const location = normalizeText((_f = this.m_launchOptions) === null || _f === void 0 ? void 0 : _f.location);
+        return launchFrom === SIDEBAR_LAUNCH_FROM && location === SIDEBAR_LOCATION;
     }
     // 判断抖音小游戏是否从桌面场景进入。
     checkDesktop() {
@@ -57,14 +69,39 @@ export class PlatformBytedance extends PlatformBase {
                 }
             }, fail: () => callback === null || callback === void 0 ? void 0 : callback(false) }));
     }
-    // 优先使用抖音原生日志管理器输出调试信息。
+    // 同时写入抖音原生日志管理器与控制台，确保开发者工具和真机日志都能看到。
     log(...args) {
-        if (this.m_logManager) {
-            this.m_logManager.log(...args);
+        var _a;
+        (_a = this.m_logManager) === null || _a === void 0 ? void 0 : _a.log(...args);
+        super.log(...args);
+    }
+    // 警告日志同时写入抖音原生日志管理器与控制台，保留告警级别。
+    logWarn(message, ...args) {
+        var _a;
+        (_a = this.m_logManager) === null || _a === void 0 ? void 0 : _a.log(`${this.logPrefix} [WARN] ${message}`, ...args);
+        super.logWarn(message, ...args);
+    }
+    // 冷启动时合并 getLaunchOptionsSync 与 getAppInfoSync 的侧边栏来源字段。
+    readInitialLaunchOptions() {
+        var _a, _b, _c, _d;
+        const launchOptions = super.readInitialLaunchOptions();
+        let appInfo;
+        try {
+            appInfo = (_b = (_a = this.m_sdk) === null || _a === void 0 ? void 0 : _a.getAppInfoSync) === null || _b === void 0 ? void 0 : _b.call(_a);
         }
-        else {
-            super.log(...args);
+        catch (error) {
+            this.logWarn("读取抖音宿主应用信息失败。", error);
         }
+        if (!appInfo) {
+            return launchOptions;
+        }
+        const mergedLaunchFrom = normalizeText((_c = launchOptions === null || launchOptions === void 0 ? void 0 : launchOptions.launchFrom) !== null && _c !== void 0 ? _c : launchOptions === null || launchOptions === void 0 ? void 0 : launchOptions.launch_from)
+            || normalizeText((_d = appInfo.launchFrom) !== null && _d !== void 0 ? _d : appInfo.launch_from);
+        const mergedLocation = normalizeText(launchOptions === null || launchOptions === void 0 ? void 0 : launchOptions.location) || normalizeText(appInfo.location);
+        if (!mergedLaunchFrom && !mergedLocation) {
+            return launchOptions;
+        }
+        return Object.assign(Object.assign(Object.assign({}, launchOptions), (mergedLaunchFrom ? { launchFrom: mergedLaunchFrom } : {})), (mergedLocation ? { location: mergedLocation } : {}));
     }
     // 注册抖音菜单分享回调。
     registerNativeEvents() {
@@ -76,6 +113,10 @@ export class PlatformBytedance extends PlatformBase {
             this.emit(SdkEvent.SHARE_APP, payload);
             return payload;
         });
+    }
+    // 读取抖音订阅消息模板列表。
+    getSubscriptionTemplateIds(config) {
+        return config === null || config === void 0 ? void 0 : config.dytmplIds;
     }
     // 读取抖音激励视频广告位。
     getRewardAdUnitId(config) {

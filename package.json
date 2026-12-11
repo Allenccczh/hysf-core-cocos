@@ -1,7 +1,7 @@
 {
   "name": "@hysf/core-cocos",
-  "version": "0.1.0",
-  "description": "Shared platform and app configuration for Hysf Cocos Creator projects.",
+  "version": "0.2.0",
+  "description": "Shared platform SDK, app configuration, and content variant runtime for Hysf Cocos Creator projects.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -12,10 +12,13 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "docs"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json",
+    "pretest": "npm run build",
+    "test": "node --import ./tests/register-cc-mock.mjs --test tests/*.test.mjs"
   },
   "dependencies": {
     "@dn-sdk/minigame": "1.5.11"

@@ -4,6 +4,7 @@ import { PlatformBase } from "./PlatformBase.js";
 import { SdkEvent } from "./SdkEvent.js";
 const DESKTOP_SCENE = "1023";
 const SHARE_SUCCESS_INTERVAL_MS = 4000;
+const SHARE_PENDING_TIMEOUT_MS = 60000;
 // 实现微信小游戏特有的原生能力。
 export class PlatformWechat extends PlatformBase {
     // 绑定微信运行环境的原生 API。
@@ -15,21 +16,44 @@ export class PlatformWechat extends PlatformBase {
         game.frameRate = frameRate;
         super.setFrameRate(frameRate);
     }
+    // 微信插屏当前已禁用，直接记录诊断并返回 false。
+    showInterstitialAd(callback) {
+        if (!PlatformWechat.m_interstitialAdEnabled) {
+            this.logInfo("插屏广告请求开始。");
+            this.logWarn("插屏广告请求失败：微信插屏广告当前已禁用。");
+            callback === null || callback === void 0 ? void 0 : callback(false);
+            return;
+        }
+        super.showInterstitialAd(callback);
+    }
     // 按原生分享返回前台的时长估算分享结果。
     shareApp(callback, options = {}) {
+        var _a, _b;
         const sdk = this.m_sdk;
-        if (!(sdk === null || sdk === void 0 ? void 0 : sdk.shareAppMessage) || this.m_pendingShare) {
+        if (!(sdk === null || sdk === void 0 ? void 0 : sdk.shareAppMessage)) {
+            this.logWarn("分享请求失败：当前环境不支持微信原生分享。");
+            callback === null || callback === void 0 ? void 0 : callback(false);
+            return;
+        }
+        if (this.m_pendingShare) {
+            this.logWarn("分享请求被拒绝：已有待结算的微信分享。");
             callback === null || callback === void 0 ? void 0 : callback(false);
             return;
         }
         const payload = this.getSharePayload(options);
         if (callback) {
-            this.m_pendingShare = { startedAt: Date.now(), callback };
+            const timeout = setTimeout(() => {
+                this.logWarn("微信分享等待切回前台超时，自动结束待处理状态。");
+                this.finishShare(false);
+            }, this.getSharePendingTimeoutMs());
+            (_b = (_a = timeout).unref) === null || _b === void 0 ? void 0 : _b.call(_a);
+            this.m_pendingShare = { startedAt: Date.now(), callback, timeout };
         }
         try {
             sdk.shareAppMessage(payload);
         }
-        catch (_a) {
+        catch (error) {
+            this.logWarn("调用微信原生分享失败。", error);
             this.finishShare(false);
             return;
         }
@@ -113,6 +137,10 @@ export class PlatformWechat extends PlatformBase {
     getRewardAdUnitId(config) {
         return config === null || config === void 0 ? void 0 : config.wechatAdID;
     }
+    // 微信插屏广告当前已禁用，启动阶段不预初始化插屏实例。
+    supportsInterstitialAd() {
+        return PlatformWechat.m_interstitialAdEnabled && super.supportsInterstitialAd();
+    }
     // 读取微信插屏广告位。
     getInterstitialAdUnitId(config) {
         return config === null || config === void 0 ? void 0 : config.wechatIAdID;
@@ -121,10 +149,18 @@ export class PlatformWechat extends PlatformBase {
     getSubscriptionTemplateIds(config) {
         return config === null || config === void 0 ? void 0 : config.tmplIds;
     }
+    // 返回微信分享等待切回前台的超时保护时长（毫秒）。
+    getSharePendingTimeoutMs() {
+        return SHARE_PENDING_TIMEOUT_MS;
+    }
     // 清除待处理分享并回调一次结果。
     finishShare(success) {
         const pending = this.m_pendingShare;
         this.m_pendingShare = undefined;
+        if ((pending === null || pending === void 0 ? void 0 : pending.timeout) !== undefined) {
+            clearTimeout(pending.timeout);
+        }
         pending === null || pending === void 0 ? void 0 : pending.callback(success);
     }
 }
+PlatformWechat.m_interstitialAdEnabled = false;

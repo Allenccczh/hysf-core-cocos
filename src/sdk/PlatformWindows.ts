@@ -11,11 +11,15 @@ export class PlatformInfoWindows extends PlatformBase {
 
     // 在浏览器环境中模拟激励广告播放完成。
     public showRewardAd(callback: PlatformResultCallback): void {
+        this.logInfo("激励广告请求开始。");
+        this.logInfo("激励广告模拟成功。");
         callback(true);
     }
 
     // 沿用浏览器环境的分享模拟结果。
     public shareApp(callback?: PlatformResultCallback): void {
+        this.logInfo("分享请求开始。");
+        this.logInfo("分享模拟成功。");
         callback?.(true);
     }
 }

@@ -55,10 +55,9 @@ export interface AppConfigItem {
     blIAdID?: string;
 }
 export declare class AppConfig {
-    private static readonly m_gameConfigMap;
-    private static m_currentAppConfig;
     static register(item: AppConfigItem): void;
     static setCurrentGameID(gameID: number): void;
     static getGameID(): number;
     static getAppConfig(): AppConfigItem;
 }
+export declare function resetAppConfigForTests(): void;

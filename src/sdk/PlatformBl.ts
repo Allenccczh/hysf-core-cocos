@@ -50,7 +50,13 @@ export class PlatformBl extends PlatformBase {
         super.updateLaunchOptions(options);
         if (options?.query?.scene !== undefined) {
             this.enterScene = String(options.query.scene);
+            this.refreshShowInfo();
         }
+    }
+
+    // 哔哩哔哩适配器当前不提供插屏广告。
+    protected supportsInterstitialAd(): boolean {
+        return false;
     }
 
     // 读取哔哩哔哩激励视频广告位。

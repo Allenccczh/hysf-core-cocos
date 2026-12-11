@@ -23,7 +23,13 @@ export class PlatformKs extends PlatformBase {
             callback(false);
             return;
         }
-        sdk.checkSliderBarIsAvailable({ success: ({ isExist }) => callback(isExist === true), fail: () => callback(false) });
+        sdk.checkSliderBarIsAvailable({
+            success: ({ isExist }) => callback(isExist === true),
+            fail: (error) => {
+                this.logWarn("检查快手侧边栏入口失败。", error);
+                callback(false);
+            },
+        });
     }
 
     // 判断快手小游戏是否从侧边栏进入。
@@ -38,7 +44,25 @@ export class PlatformKs extends PlatformBase {
 
     // 将小游戏添加到快手的常用入口。
     public addCommonUse(options: PlatformRequest = {}): void {
-        this.m_sdk?.addCommonUse?.(options);
+        const sdk = this.m_sdk;
+        if (!sdk?.addCommonUse) {
+            const error = new Error("Native addCommonUse is unavailable on this platform.");
+            this.logWarn("添加快手常用入口失败：当前平台不支持 addCommonUse。", error);
+            options.fail?.(error);
+            return;
+        }
+        this.logInfo("添加快手常用入口开始。");
+        sdk.addCommonUse({
+            ...options,
+            success: (result) => {
+                this.logInfo("添加快手常用入口成功。", result);
+                options.success?.(result);
+            },
+            fail: (error) => {
+                this.logWarn("添加快手常用入口失败。", error);
+                options.fail?.(error);
+            },
+        });
     }
 
     // 请求快手原生登录时使用强制登录模式。

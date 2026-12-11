@@ -15,9 +15,10 @@ export interface PlatformInitOptions {
     onEvent?: PlatformEventHandler;
 }
 
+let m_managerInstance: PlatformManager | undefined;
+
 // 按 Creator 实际平台选择并缓存对应的 SDK 适配器。
 export class PlatformManager {
-    private static m_instance?: PlatformManager;
     private readonly m_platforms = new Map<PLATFORM_TYPE, PlatformBase>();
     private m_platformType?: PLATFORM_TYPE;
     private m_onEvent?: PlatformEventHandler;
@@ -27,7 +28,7 @@ export class PlatformManager {
 
     // 返回当前运行环境的平台管理器。
     public static getInstance(): PlatformManager {
-        return this.m_instance ??= new PlatformManager();
+        return m_managerInstance ??= new PlatformManager();
     }
 
     // 初始化实际平台的配置，并保存原生通知的接收方。
@@ -85,4 +86,9 @@ export class PlatformManager {
                 return new PlatformInfoWindows();
         }
     }
+}
+
+// 仅供内部单元测试重置单例状态，不从包根导出。
+export function resetPlatformManagerForTests(): void {
+    m_managerInstance = undefined;
 }

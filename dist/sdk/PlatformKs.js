@@ -15,7 +15,13 @@ export class PlatformKs extends PlatformBase {
             callback(false);
             return;
         }
-        sdk.checkSliderBarIsAvailable({ success: ({ isExist }) => callback(isExist === true), fail: () => callback(false) });
+        sdk.checkSliderBarIsAvailable({
+            success: ({ isExist }) => callback(isExist === true),
+            fail: (error) => {
+                this.logWarn("检查快手侧边栏入口失败。", error);
+                callback(false);
+            },
+        });
     }
     // 判断快手小游戏是否从侧边栏进入。
     checkSideBar() {
@@ -28,8 +34,24 @@ export class PlatformKs extends PlatformBase {
     }
     // 将小游戏添加到快手的常用入口。
     addCommonUse(options = {}) {
-        var _a, _b;
-        (_b = (_a = this.m_sdk) === null || _a === void 0 ? void 0 : _a.addCommonUse) === null || _b === void 0 ? void 0 : _b.call(_a, options);
+        var _a;
+        const sdk = this.m_sdk;
+        if (!(sdk === null || sdk === void 0 ? void 0 : sdk.addCommonUse)) {
+            const error = new Error("Native addCommonUse is unavailable on this platform.");
+            this.logWarn("添加快手常用入口失败：当前平台不支持 addCommonUse。", error);
+            (_a = options.fail) === null || _a === void 0 ? void 0 : _a.call(options, error);
+            return;
+        }
+        this.logInfo("添加快手常用入口开始。");
+        sdk.addCommonUse(Object.assign(Object.assign({}, options), { success: (result) => {
+                var _a;
+                this.logInfo("添加快手常用入口成功。", result);
+                (_a = options.success) === null || _a === void 0 ? void 0 : _a.call(options, result);
+            }, fail: (error) => {
+                var _a;
+                this.logWarn("添加快手常用入口失败。", error);
+                (_a = options.fail) === null || _a === void 0 ? void 0 : _a.call(options, error);
+            } }));
     }
     // 请求快手原生登录时使用强制登录模式。
     getLoginOptions() {

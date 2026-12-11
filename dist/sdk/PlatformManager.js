@@ -6,6 +6,7 @@ import { PlatformKs } from "./PlatformKs.js";
 import { PlatformInfoWeb } from "./PlatformWeb.js";
 import { PlatformWechat } from "./PlatformWechat.js";
 import { PlatformInfoWindows } from "./PlatformWindows.js";
+let m_managerInstance;
 // 按 Creator 实际平台选择并缓存对应的 SDK 适配器。
 export class PlatformManager {
     // 由 getInstance 创建管理器。
@@ -14,8 +15,7 @@ export class PlatformManager {
     }
     // 返回当前运行环境的平台管理器。
     static getInstance() {
-        var _a;
-        return (_a = this.m_instance) !== null && _a !== void 0 ? _a : (this.m_instance = new PlatformManager());
+        return m_managerInstance !== null && m_managerInstance !== void 0 ? m_managerInstance : (m_managerInstance = new PlatformManager());
     }
     // 初始化实际平台的配置，并保存原生通知的接收方。
     init({ getConfigUrl, onEvent }) {
@@ -69,4 +69,8 @@ export class PlatformManager {
                 return new PlatformInfoWindows();
         }
     }
+}
+// 仅供内部单元测试重置单例状态，不从包根导出。
+export function resetPlatformManagerForTests() {
+    m_managerInstance = undefined;
 }

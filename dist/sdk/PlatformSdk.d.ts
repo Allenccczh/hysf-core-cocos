@@ -2,12 +2,17 @@ export type PlatformData = Record<string, unknown>;
 export interface PlatformCallbacks<T = PlatformData> {
     success?: (result: T) => void;
     fail?: (error: unknown) => void;
+    cancel?: (result?: unknown) => void;
+    complete?: (result?: unknown) => void;
 }
 export type PlatformRequest = PlatformData & PlatformCallbacks;
 export type PlatformAuthState = 0 | 1 | 2;
 export interface PlatformLaunchOptions extends PlatformData {
     scene?: string | number;
     from?: string;
+    launchFrom?: string;
+    launch_from?: string;
+    location?: string;
     query?: Record<string, string | number | undefined>;
 }
 export interface PlatformUpdateManager {
@@ -28,10 +33,17 @@ export interface NativeUserInfo extends PlatformData {
 export interface NativeAd {
     show(): PromiseLike<unknown> | void;
     load?(): PromiseLike<unknown> | void;
+    destroy?(): void;
+    onLoad?(callback: () => void): void;
+    offLoad?(callback: () => void): void;
     onClose(callback: (result?: {
         isEnded?: boolean;
     }) => void): void;
+    offClose?(callback: (result?: {
+        isEnded?: boolean;
+    }) => void): void;
     onError?(callback: (error: unknown) => void): void;
+    offError?(callback: (error: unknown) => void): void;
 }
 export interface NativeSdk {
     login?(options: PlatformCallbacks<{
@@ -40,6 +52,7 @@ export interface NativeSdk {
         force?: boolean;
     }): void;
     getLaunchOptionsSync?(): PlatformLaunchOptions;
+    getAppInfoSync?(): PlatformLaunchOptions;
     onShow?(callback: (options: PlatformLaunchOptions) => void): void;
     onAudioInterruptionBegin?(callback: () => void): void;
     onAudioInterruptionEnd?(callback: () => void): void;

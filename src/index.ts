@@ -3,7 +3,13 @@ export type { AppConfigItem } from "./AppConfig.js";
 export { getRuntimePlatformType, initConfig, PLATFORM_TYPE } from "./PlatformType.js";
 export { ContentVariant } from "./sdk/ContentVariant.js";
 export { PlatformBase } from "./sdk/PlatformBase.js";
-export type { PlatformEventHandler, PlatformResultCallback, PlatformSafeArea } from "./sdk/PlatformBase.js";
+export type {
+    PlatformEventHandler,
+    PlatformResultCallback,
+    PlatformSafeArea,
+    PlatformShowInfo,
+    PlatformShowListener,
+} from "./sdk/PlatformBase.js";
 export { PlatformBl } from "./sdk/PlatformBl.js";
 export { PlatformBytedance } from "./sdk/PlatformBytedance.js";
 export { PlatformKs } from "./sdk/PlatformKs.js";

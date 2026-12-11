@@ -1,0 +1,12 @@
+{
+  "name": "hysf-platform-sdk-test",
+  "version": "0.0.0",
+  "private": true,
+  "uuid": "fc183570-f9d1-41e3-8f76-b398e87add90",
+  "creator": {
+    "version": "3.8.8"
+  },
+  "dependencies": {
+    "@hysf/core-cocos": "file:../.."
+  }
+}

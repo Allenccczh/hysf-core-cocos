@@ -7,7 +7,6 @@ export interface PlatformInitOptions {
     onEvent?: PlatformEventHandler;
 }
 export declare class PlatformManager {
-    private static m_instance?;
     private readonly m_platforms;
     private m_platformType?;
     private m_onEvent?;
@@ -19,3 +18,4 @@ export declare class PlatformManager {
     getPlatform(): PlatformBase;
     private createPlatform;
 }
+export declare function resetPlatformManagerForTests(): void;

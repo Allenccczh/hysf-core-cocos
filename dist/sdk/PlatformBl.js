@@ -40,7 +40,12 @@ export class PlatformBl extends PlatformBase {
         super.updateLaunchOptions(options);
         if (((_a = options === null || options === void 0 ? void 0 : options.query) === null || _a === void 0 ? void 0 : _a.scene) !== undefined) {
             this.enterScene = String(options.query.scene);
+            this.refreshShowInfo();
         }
+    }
+    // 哔哩哔哩适配器当前不提供插屏广告。
+    supportsInterstitialAd() {
+        return false;
     }
     // 读取哔哩哔哩激励视频广告位。
     getRewardAdUnitId(config) {
