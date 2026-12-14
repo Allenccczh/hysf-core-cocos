@@ -141,6 +141,9 @@ export class PlatformBase {
     checkSidebarAvailableAsync() {
         return new Promise((resolve) => {
             this.checkScene(resolve);
+        }).catch((error) => {
+            this.logWarn("检查侧边栏入口失败。", error);
+            return false;
         });
     }
     // 跳转到原生侧边栏场景。
@@ -173,6 +176,9 @@ export class PlatformBase {
                     this.logInfo("跳转侧边栏成功。");
                     finish(true);
                 }, fail: () => finish(false) }));
+        }).catch((error) => {
+            this.logWarn("跳转侧边栏失败。", error);
+            return false;
         });
     }
     // 播放配置的激励广告，并在关闭或失败后回调一次结果。
@@ -647,9 +653,9 @@ export class PlatformBase {
     }
     // 依据最新的启动参数与渠道侧边栏规则刷新不可变入口快照。
     refreshShowInfo() {
-        var _a, _b, _c, _d;
-        const launchFrom = readNormalizedText((_b = (_a = this.m_launchOptions) === null || _a === void 0 ? void 0 : _a.launchFrom) !== null && _b !== void 0 ? _b : (_c = this.m_launchOptions) === null || _c === void 0 ? void 0 : _c.launch_from);
-        const location = readNormalizedText((_d = this.m_launchOptions) === null || _d === void 0 ? void 0 : _d.location);
+        var _a, _b, _c;
+        const launchFrom = readNormalizedText((_a = this.m_launchOptions) === null || _a === void 0 ? void 0 : _a.launchFrom) || readNormalizedText((_b = this.m_launchOptions) === null || _b === void 0 ? void 0 : _b.launch_from);
+        const location = readNormalizedText((_c = this.m_launchOptions) === null || _c === void 0 ? void 0 : _c.location);
         this.m_lastShowInfo = {
             scene: readNormalizedText(this.enterScene),
             launchFrom,

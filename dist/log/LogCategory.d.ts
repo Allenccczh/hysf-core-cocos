@@ -10,6 +10,7 @@ export declare enum LogCategory {
     Load = 7,
     Command = 8,
     Audio = 10,
-    Net = 11
+    Net = 11,
+    Config = 12
 }
 export declare function isValidLogCategory(category: unknown): category is LogCategory;

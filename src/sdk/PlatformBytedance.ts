@@ -42,7 +42,7 @@ export class PlatformBytedance extends PlatformBase {
         if (SIDEBAR_SCENES.has(normalizedScene)) {
             return true;
         }
-        const launchFrom = normalizeText(this.m_launchOptions?.launchFrom ?? this.m_launchOptions?.launch_from);
+        const launchFrom = normalizeText(this.m_launchOptions?.launchFrom) || normalizeText(this.m_launchOptions?.launch_from);
         const location = normalizeText(this.m_launchOptions?.location);
         return launchFrom === SIDEBAR_LAUNCH_FROM && location === SIDEBAR_LOCATION;
     }
@@ -119,8 +119,8 @@ export class PlatformBytedance extends PlatformBase {
         if (!appInfo) {
             return launchOptions;
         }
-        const mergedLaunchFrom = normalizeText(launchOptions?.launchFrom ?? launchOptions?.launch_from)
-            || normalizeText(appInfo.launchFrom ?? appInfo.launch_from);
+        const mergedLaunchFrom = normalizeText(launchOptions?.launchFrom) || normalizeText(launchOptions?.launch_from)
+            || normalizeText(appInfo.launchFrom) || normalizeText(appInfo.launch_from);
         const mergedLocation = normalizeText(launchOptions?.location) || normalizeText(appInfo.location);
         if (!mergedLaunchFrom && !mergedLocation) {
             return launchOptions;

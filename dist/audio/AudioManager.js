@@ -395,7 +395,7 @@ let AudioManager = AudioManager_1 = class AudioManager extends Component {
 };
 AudioManager.m_instance = null;
 __decorate([
-    property()
+    property
 ], AudioManager.prototype, "autoCreateMissingComponents", void 0);
 AudioManager = AudioManager_1 = __decorate([
     ccclass("hysf.AudioManager")

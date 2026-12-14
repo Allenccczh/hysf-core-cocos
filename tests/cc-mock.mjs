@@ -3,8 +3,8 @@ export const _decorator = {
     ccclass() {
         return (ctor) => ctor;
     },
-    property() {
-        return () => {};
+    property(optionsOrTarget, propertyKey) {
+        if (propertyKey === undefined) return () => {};
     },
 };
 

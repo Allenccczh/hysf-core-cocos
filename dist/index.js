@@ -31,7 +31,17 @@ export { CoreRecord, RecordType } from "./record/Record.js";
 export { RecordControl } from "./record/RecordControl.js";
 // Net
 export { HttpJsonRequester } from "./net/HttpJsonRequester.js";
+export { ShortConnect, ShortConnectError } from "./net/ShortConnect.js";
 export { HttpRequestTimeoutError, HttpTextRequester } from "./net/HttpTextRequester.js";
+// Config
+export { ConfigCommand } from "./config/ConfigCommand.js";
+export { ConfigService } from "./config/ConfigService.js";
+// Login
+export { PortalLoginCommand } from "./login/PortalLoginCommand.js";
+export { PortalLoginService } from "./login/PortalLoginService.js";
+export { LoginCommand } from "./login/LoginCommand.js";
+export { LoginService } from "./login/LoginService.js";
+export { PortalError } from "./login/Portal.js";
 // Load
 export { AsyncLoadCommand, LoadCommand } from "./load/LoadCommand.js";
 export { LoadPipeline } from "./load/LoadPipeline.js";

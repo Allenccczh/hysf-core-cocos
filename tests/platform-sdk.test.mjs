@@ -171,6 +171,27 @@ describe("PlatformManager and Channel Adapters", () => {
         ]);
     });
 
+    it("抖音侧边栏兼容空 launchFrom 和 SDK 同步异常", async (t) => {
+        const cause = new Error("SDK failure");
+        let show;
+        globalThis.tt = {
+            getLaunchOptionsSync: () => ({ launchFrom: "", launch_from: "homepage", location: "sidebar_card" }),
+            onShow: cb => { show = cb; },
+            checkScene: () => { throw cause; },
+            navigateToScene: () => { throw cause; },
+        };
+        const platform = new PlatformBytedance();
+        platform.initNative();
+        assert.equal(platform.lastShowInfo.isFromSidebar, true);
+        show({ launchFrom: " ", launch_from: "homepage", location: "sidebar_card" });
+        assert.equal(platform.lastShowInfo.launchFrom, "homepage");
+        assert.equal(platform.isFromSidebar(), true);
+        const warnings = t.mock.method(platform, "logWarn", () => {});
+        assert.equal(await platform.checkSidebarAvailableAsync(), false);
+        assert.equal(await platform.navigateToSidebarAsync(), false);
+        assert.deepEqual(warnings.mock.calls.map(call => call.arguments[1]), [cause, cause]);
+    });
+
     it("supports Douyin sidebar rules on cold start (scene + appInfo fallback) and onShow", async () => {
         let onShowCb;
         const events = [];

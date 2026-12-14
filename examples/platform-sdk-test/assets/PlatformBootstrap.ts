@@ -20,11 +20,6 @@ export interface PlatformBootstrapResult {
 
 let m_configsRegistered = false;
 
-// 默认按平台枚举名拼接远端配置地址示例。
-function defaultConfigUrl(platform: PLATFORM_TYPE): string {
-    return `https://example.com/config/${PLATFORM_TYPE[platform]}.json`;
-}
-
 // 在游戏启动入口调用一次，完成日志配置、应用配置注册、马甲选用与平台适配器初始化。
 export function bootstrapPlatform(options: PlatformBootstrapOptions = {}): PlatformBootstrapResult {
     if (!m_configsRegistered) {
@@ -40,7 +35,7 @@ export function bootstrapPlatform(options: PlatformBootstrapOptions = {}): Platf
 
     const manager = PlatformManager.getInstance();
     const { platform: platformType, configUrl } = manager.init({
-        getConfigUrl: options.getConfigUrl ?? defaultConfigUrl,
+        getConfigUrl: options.getConfigUrl ?? (() => AppConfig.getAppConfig().configUrl ?? ""),
         onEvent: (event, payload) => {
             if (event === SdkEvent.CHECK_SCENE) {
                 log("[PlatformBootstrap] 收到原生切回前台通知", payload);

@@ -9,6 +9,13 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { CoreLog } from "../log/CoreLog.js";
 import { LogCategory } from "../log/LogCategory.js";
+// 仅网络失败和非 2xx 响应允许与超时一样重试。
+export class HttpTransportError extends Error {
+    constructor(message) {
+        super(message);
+        this.name = "HttpTransportError";
+    }
+}
 export class HttpRequestTimeoutError extends Error {
     constructor(message) {
         super(message);
@@ -37,10 +44,10 @@ function defaultXhrTransport(url, options) {
                 resolve((_a = xhr.responseText) !== null && _a !== void 0 ? _a : "");
             }
             else {
-                reject(new Error(`HTTP ${xhr.status} ${xhr.statusText}`.trim()));
+                reject(new HttpTransportError(`HTTP ${xhr.status} ${xhr.statusText}`.trim()));
             }
         };
-        xhr.onerror = () => reject(new Error("Network request failed"));
+        xhr.onerror = () => reject(new HttpTransportError("Network request failed"));
         xhr.ontimeout = () => reject(new HttpRequestTimeoutError(`Request timed out after ${options.timeoutMs} ms`));
         xhr.onabort = () => reject(new Error("Request aborted"));
         xhr.send(options.body);
@@ -58,38 +65,36 @@ export class HttpTextRequester {
     }
     static requestWithRetry(url, options) {
         return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            let lastError = null;
             const totalAttempts = options.retryCount + 1;
             const transport = m_transportOverride !== null && m_transportOverride !== void 0 ? m_transportOverride : defaultXhrTransport;
-            for (let attempt = 0; attempt <= options.retryCount; attempt++) {
+            const logUrl = url.split(/[?#]/, 1)[0];
+            for (let attempt = 0;; attempt++) {
                 const attemptNumber = attempt + 1;
                 const startedAt = Date.now();
-                this.writeLog(options, `request attempt ${attemptNumber}/${totalAttempts} start, url:${url}`, false);
+                this.writeLog(options, `request attempt ${attemptNumber}/${totalAttempts} start, method:${options.method}, url:${logUrl}`, false);
                 try {
                     const text = yield transport(url, options);
-                    this.writeLog(options, `request attempt ${attemptNumber}/${totalAttempts} success, costMs:${Date.now() - startedAt}, url:${url}`, false);
+                    this.writeLog(options, `request attempt ${attemptNumber}/${totalAttempts} success, costMs:${Date.now() - startedAt}, url:${logUrl}`, false);
                     return text;
                 }
                 catch (error) {
-                    lastError = error instanceof Error ? error : new Error(String(error));
-                    const isTimeout = lastError instanceof HttpRequestTimeoutError;
+                    const isTimeout = error instanceof HttpRequestTimeoutError;
+                    if (!isTimeout && !(error instanceof HttpTransportError)) {
+                        throw error;
+                    }
                     const failureType = isTimeout ? "timeout" : "failed";
-                    this.writeLog(options, `request attempt ${attemptNumber}/${totalAttempts} ${failureType}, costMs:${Date.now() - startedAt}, url:${url}, error:${lastError.message}`, true);
-                    if (attempt + 1 > options.retryCount) {
-                        continue;
+                    this.writeLog(options, `request attempt ${attemptNumber}/${totalAttempts} ${failureType}, costMs:${Date.now() - startedAt}, url:${logUrl}, error:${error.message}`, true);
+                    if (attemptNumber === totalAttempts) {
+                        throw error;
                     }
                     const retryDelayMs = isTimeout ? 0 : options.retryIntervalMs;
                     const retryTiming = retryDelayMs > 0 ? `in ${retryDelayMs}ms` : "immediately";
-                    this.writeLog(options, `request retry ${attemptNumber + 1}/${totalAttempts} ${retryTiming}, url:${url}`, false);
+                    this.writeLog(options, `request retry ${attemptNumber + 1}/${totalAttempts} ${retryTiming}, url:${logUrl}`, false);
                     if (retryDelayMs > 0) {
                         yield new Promise((resolve) => setTimeout(resolve, retryDelayMs));
                     }
                 }
             }
-            const exhaustedMessage = `Request failed after ${totalAttempts} attempt(s): ${url}. ${(_a = lastError === null || lastError === void 0 ? void 0 : lastError.message) !== null && _a !== void 0 ? _a : ""}`.trim();
-            this.writeLog(options, exhaustedMessage, true);
-            throw new Error(exhaustedMessage);
         });
     }
     static normalizeOptions(options) {

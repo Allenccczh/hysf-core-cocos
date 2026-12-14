@@ -48,6 +48,8 @@ describe("CoreLog and LogConfig", () => {
     it("enforces category toggles, alwaysLogErrors protection, and custom tags", () => {
         const config = LogConfig.createDefault();
         assert.equal(config.isEnabled(LogCategory.Platform), true);
+        assert.equal(LogCategory.Config, 12);
+        assert.equal(config.isEnabled(LogCategory.Config), true);
         assert.equal(config.isEnabled(LogCategory.Resource), false);
         assert.throws(() => config.setEnabled(999, true), RangeError);
 

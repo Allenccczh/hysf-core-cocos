@@ -206,8 +206,11 @@ export abstract class PlatformBase {
 
     // 异步查询当前宿主是否支持侧边栏入口场景。
     public checkSidebarAvailableAsync(): Promise<boolean> {
-        return new Promise((resolve) => {
+        return new Promise<boolean>((resolve) => {
             this.checkScene(resolve);
+        }).catch((error) => {
+            this.logWarn("检查侧边栏入口失败。", error);
+            return false;
         });
     }
 
@@ -232,7 +235,7 @@ export abstract class PlatformBase {
 
     // 异步请求宿主跳转到侧边栏入口场景，不支持或失败时返回 false。
     public navigateToSidebarAsync(options: PlatformData = {}): Promise<boolean> {
-        return new Promise((resolve) => {
+        return new Promise<boolean>((resolve) => {
             let settled = false;
             const finish = (result: boolean): void => {
                 if (!settled) {
@@ -248,6 +251,9 @@ export abstract class PlatformBase {
                 },
                 fail: () => finish(false),
             });
+        }).catch((error) => {
+            this.logWarn("跳转侧边栏失败。", error);
+            return false;
         });
     }
 
@@ -770,7 +776,7 @@ export abstract class PlatformBase {
 
     // 依据最新的启动参数与渠道侧边栏规则刷新不可变入口快照。
     protected refreshShowInfo(): void {
-        const launchFrom = readNormalizedText(this.m_launchOptions?.launchFrom ?? this.m_launchOptions?.launch_from);
+        const launchFrom = readNormalizedText(this.m_launchOptions?.launchFrom) || readNormalizedText(this.m_launchOptions?.launch_from);
         const location = readNormalizedText(this.m_launchOptions?.location);
         this.m_lastShowInfo = {
             scene: readNormalizedText(this.enterScene),

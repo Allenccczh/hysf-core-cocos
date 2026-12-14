@@ -36,7 +36,7 @@ export class AudioManager extends Component {
     private static m_instance: AudioManager | null = null;
 
     /** 是否在启用时自动补齐缺失的双 AudioSource（默认 true）。 */
-    @property()
+    @property
     public autoCreateMissingComponents = true;
 
     private m_musicSource: AudioSource | null = null;

@@ -3,6 +3,8 @@ export interface AppConfigItem {
     gameID: number;
     /** 面向玩家展示的游戏名称。 */
     name: string;
+    /** 当前 Game ID 的完整远程配置地址，留空不影响平台初始化。 */
+    configUrl?: string;
     /** 接入项目指定的游戏标题节点标识。 */
     titleNode?: string;
     /** 抖音小游戏的激励视频广告位 ID。 */

@@ -6,7 +6,7 @@
 
 Net 模块提供零业务耦合的轻量 HTTP 请求工具 `HttpTextRequester` 与 `HttpJsonRequester`，支持超时控制、自动重试、重试间隔与 `CoreLog`（`LogCategory.Net`）诊断输出，适合拉取远端配置文件（如 `initConfig` / `PlatformManager.init` 返回的 `configUrl`）或作为业务短连接层的底层传输。
 
-本模块**不**绑定具体项目的服务端域名、登录态、业务错误码约定或 Toast 弹窗提示；项目专属的 `ShortConnect` 应在业务层基于本模块封装。
+`ShortConnect` 提供游戏服统一短连接，接入方配置根地址并处理界面提示。平台凭证兑换见 [Login](Login.md)。
 
 ## 最小使用示例
 
@@ -52,6 +52,51 @@ export async function fetchRemoteConfig(): Promise<RemoteGameConfig> {
 | `body` | `null` | 请求体字符串 |
 | `withCredentials` | `false` | 跨域请求是否携带凭据 |
 | `requestLogger` | 无 | 可选的额外请求日志回调（异常被内部隔离） |
+
+## 游戏服短连接
+
+调用 `ShortConnect.initialize(serverUrl)` 设置根地址。业务接口扩展 `BaseAck`。以下两种调用方式任选一种。
+
+```typescript
+import { ShortConnect, ShortConnectError } from "@hysf/core-cocos";
+import type { LoginAck } from "@hysf/core-cocos";
+
+const request = { accountName, platform: 1 };
+ShortConnect.sendRequest<LoginAck>(request, ack => {
+    if (ack.code !== 0) {
+        handleError(ack.code, ack.msg);
+        return;
+    }
+    handlePlayer(ack.data?.id);
+}, "/sc_login", true);
+```
+
+```typescript
+try {
+    const ack = await ShortConnect.sendRequestAsync<LoginAck>(request, "/sc_login", true);
+    handlePlayer(ack.data?.id);
+} catch (error) {
+    if (!(error instanceof ShortConnectError)) throw error;
+    handleError(error.code, error.message);
+}
+```
+
+| 请求 | 单次超时 | 额外重试 |
+|---|---:|---:|
+| 通用 HTTP | 8 秒 | 2 |
+| Portal | 10 秒 | 0 |
+| 游戏服默认 | 5 秒 | 0 |
+| 游戏服开启 `needRetry` | 5 秒 | 4 |
+
+只有网络失败、超时或非 2xx 才按配置重试，耗尽后抛出最后一次原始异常。仅对可重复执行的操作开启重试。参数错误、主动取消、解析错误、业务错误及回调异常均不会重发。短连接发送 JSON POST，需要顶层整数 `code`，可选 `msg`。Portal 和游戏服的 `code`、游戏服登录成功的 `data.id` 必须是有符号 32 位整数，不接受小数或指数写法。普通 HTTP 配置下载无需这些字段。
+
+| 情况 | `sendRequest` | `sendRequestAsync` |
+|---|---|---|
+| `code == 0` | 回调一次 | 返回响应 |
+| 非零业务码，包括负数 | 回调原响应，业务检查 `code` 和 `msg` | 抛出业务异常 |
+| 网络耗尽重试、解析或协议异常 | 记录错误，不调用回调 | 抛出相应异常 |
+
+回调传 `null` 仍会发送请求，失败由底层记录。回调自身异常只记录一次。需要对网络失败展示 UI 时使用异步入口捕获异常。
 
 ## 生命周期、失败与排错
 

@@ -26,13 +26,13 @@ export class PlatformBytedance extends PlatformBase {
     }
     // 判断抖音小游戏是否从侧边栏场景或侧边栏卡片入口进入。
     checkSideBar() {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e;
         const normalizedScene = (_b = (_a = this.enterScene) === null || _a === void 0 ? void 0 : _a.trim()) !== null && _b !== void 0 ? _b : "";
         if (SIDEBAR_SCENES.has(normalizedScene)) {
             return true;
         }
-        const launchFrom = normalizeText((_d = (_c = this.m_launchOptions) === null || _c === void 0 ? void 0 : _c.launchFrom) !== null && _d !== void 0 ? _d : (_e = this.m_launchOptions) === null || _e === void 0 ? void 0 : _e.launch_from);
-        const location = normalizeText((_f = this.m_launchOptions) === null || _f === void 0 ? void 0 : _f.location);
+        const launchFrom = normalizeText((_c = this.m_launchOptions) === null || _c === void 0 ? void 0 : _c.launchFrom) || normalizeText((_d = this.m_launchOptions) === null || _d === void 0 ? void 0 : _d.launch_from);
+        const location = normalizeText((_e = this.m_launchOptions) === null || _e === void 0 ? void 0 : _e.location);
         return launchFrom === SIDEBAR_LAUNCH_FROM && location === SIDEBAR_LOCATION;
     }
     // 判断抖音小游戏是否从桌面场景进入。
@@ -89,7 +89,7 @@ export class PlatformBytedance extends PlatformBase {
     }
     // 冷启动时合并 getLaunchOptionsSync 与 getAppInfoSync 的侧边栏来源字段。
     readInitialLaunchOptions() {
-        var _a, _b, _c, _d;
+        var _a, _b;
         const launchOptions = super.readInitialLaunchOptions();
         let appInfo;
         try {
@@ -101,8 +101,8 @@ export class PlatformBytedance extends PlatformBase {
         if (!appInfo) {
             return launchOptions;
         }
-        const mergedLaunchFrom = normalizeText((_c = launchOptions === null || launchOptions === void 0 ? void 0 : launchOptions.launchFrom) !== null && _c !== void 0 ? _c : launchOptions === null || launchOptions === void 0 ? void 0 : launchOptions.launch_from)
-            || normalizeText((_d = appInfo.launchFrom) !== null && _d !== void 0 ? _d : appInfo.launch_from);
+        const mergedLaunchFrom = normalizeText(launchOptions === null || launchOptions === void 0 ? void 0 : launchOptions.launchFrom) || normalizeText(launchOptions === null || launchOptions === void 0 ? void 0 : launchOptions.launch_from)
+            || normalizeText(appInfo.launchFrom) || normalizeText(appInfo.launch_from);
         const mergedLocation = normalizeText(launchOptions === null || launchOptions === void 0 ? void 0 : launchOptions.location) || normalizeText(appInfo.location);
         if (!mergedLaunchFrom && !mergedLocation) {
             return launchOptions;

@@ -37,6 +37,7 @@
 | --- | --- | --- | --- |
 | 基础信息 | `gameID` | `number` | 必填，正整数游戏标识，用于注册与选用 |
 | 基础信息 | `name` | `string` | 必填，面向玩家展示的游戏名称 |
+| 基础信息 | `configUrl` | `string?` | 当前 Game ID 的完整远程配置地址。省略或留空不影响平台初始化 |
 | 基础信息 | `titleNode` / `softInfo` / `sideBarIcon` | `string?` | 业务可选展示字段（标题节点、软著文本、侧边栏图标帧名） |
 | 微信配置 | `wxappid` | `string?` | 微信小游戏 AppID |
 | 微信配置 | `wechatAdID` / `wechatIAdID` | `string?` | 微信激励视频／插屏广告位 ID |

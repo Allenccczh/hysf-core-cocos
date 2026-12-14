@@ -12,6 +12,7 @@ export var LogCategory;
     LogCategory[LogCategory["Command"] = 8] = "Command";
     LogCategory[LogCategory["Audio"] = 10] = "Audio";
     LogCategory[LogCategory["Net"] = 11] = "Net";
+    LogCategory[LogCategory["Config"] = 12] = "Config";
 })(LogCategory || (LogCategory = {}));
 const VALID_CATEGORIES = new Set([
     LogCategory.Stage,
@@ -25,6 +26,7 @@ const VALID_CATEGORIES = new Set([
     LogCategory.Command,
     LogCategory.Audio,
     LogCategory.Net,
+    LogCategory.Config,
 ]);
 // 检查值是否为已定义的内置日志分类枚举。
 export function isValidLogCategory(category) {

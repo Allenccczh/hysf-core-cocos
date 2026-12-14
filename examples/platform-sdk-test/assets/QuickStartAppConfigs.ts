@@ -1,5 +1,8 @@
 import type { AppConfigItem } from "@hysf/core-cocos";
 
+/** 测试工程各马甲共用的远程配置地址。 */
+const CONFIG_URL = "https://naodthbdl.xmqixiang.cn/hysf/allen/configTest.json";
+
 /** 平台 SDK 测试 Game ID，同时作为默认预览 ID。 */
 export const MAIN_GAME_ID = 1;
 
@@ -22,6 +25,7 @@ export const TEST_ALBUM_IMAGE_PATH = "";
 export const APP_CONFIGS: readonly AppConfigItem[] = [
     {
         gameID: MAIN_GAME_ID,
+        configUrl: CONFIG_URL,
         name: "平台 SDK 测试",
         wechatAdID: "adunit-2ba128c6493debe",
         wechatIAdID: "adunit-5af6b6dd7f2fbf4",
@@ -33,6 +37,7 @@ export const APP_CONFIGS: readonly AppConfigItem[] = [
     },
     {
         gameID: GAME_ID_5386,
+        configUrl: CONFIG_URL,
         name: "毛线解解压",
         wechatAdID: "adunit-68aed30d8ba7693b",
         wechatIAdID: "adunit-e7f1b894facbf062",
@@ -44,6 +49,7 @@ export const APP_CONFIGS: readonly AppConfigItem[] = [
     },
     {
         gameID: GAME_ID_9086,
+        configUrl: CONFIG_URL,
         name: "清场高手",
         wechatAdID: "adunit-a244e2678324ec69",
         wechatIAdID: "adunit-65618522ee9ed631",

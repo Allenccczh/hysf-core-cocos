@@ -7,6 +7,7 @@ const DEFAULT_CATEGORY_FLAGS = {
     [LogCategory.Platform]: true,
     [LogCategory.Audio]: true,
     [LogCategory.Net]: true,
+    [LogCategory.Config]: true,
     [LogCategory.Resource]: false,
     [LogCategory.Pool]: false,
     [LogCategory.Load]: false,

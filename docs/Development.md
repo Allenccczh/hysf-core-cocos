@@ -64,7 +64,7 @@ npm test
 ```powershell
 npm ci
 npm run build
-npm --prefix examples/platform-sdk-test ci
+npm --prefix examples/platform-sdk-test ci --install-links
 ```
 
 > [!TIP]
@@ -92,7 +92,7 @@ npm --prefix examples/platform-sdk-test ci
 2. 在 Creator 构建面板选择目标小游戏平台（微信、抖音、快手或哔哩哔哩），将 `PlatformSdkTest` 设为启动场景，填写与上述配置匹配的 AppID，再通过对应渠道开发者工具预览到真机。
 3. 在真机上依次验证：
    - 核对顶部显示的当前平台与 `GameID`；
-   - 登录是否取得临时凭证（界面仅展示是否取得凭证，不回显凭证内容）；
+   - 在 `QuickStartAppConfigs.ts` 确认当前 Game ID 和 `configUrl`，点击登录后确认配置、平台身份兑换和游戏服登录的顺序及 `playerID`。桌面和移动浏览器使用调试账号并跳过 Portal。URL 留空时应显示“请先配置远程配置地址”，详见[三阶段接入](Login.md)。
    - 激励广告分别验证**完整观看**和**提前关闭**的回调结果；
    - 插屏广告能否正常展示（微信插屏当前已禁用、返回 `false`，B 站不支持插屏；抖音／快手回调对应展示结果，关闭行为在真机直接观察）；
    - 侧边栏检测、跳转与侧边栏卡片复访后的顶部状态栏实时刷新；

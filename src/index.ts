@@ -58,9 +58,25 @@ export { RecordControl } from "./record/RecordControl.js";
 
 // Net
 export { HttpJsonRequester } from "./net/HttpJsonRequester.js";
+export { ShortConnect, ShortConnectError } from "./net/ShortConnect.js";
+export type { BaseAck } from "./net/ShortConnect.js";
 export type { JsonArray, JsonObject, JsonValue } from "./net/HttpJsonRequester.js";
 export { HttpRequestTimeoutError, HttpTextRequester } from "./net/HttpTextRequester.js";
 export type { HttpMethod, HttpRequestOptions } from "./net/HttpTextRequester.js";
+
+// Config
+export { ConfigCommand } from "./config/ConfigCommand.js";
+export { ConfigService } from "./config/ConfigService.js";
+export type { ConfigResult } from "./config/ConfigService.js";
+
+// Login
+export { PortalLoginCommand } from "./login/PortalLoginCommand.js";
+export { PortalLoginService } from "./login/PortalLoginService.js";
+export type { PortalLoginResult } from "./login/PortalLoginService.js";
+export { LoginCommand } from "./login/LoginCommand.js";
+export { LoginService } from "./login/LoginService.js";
+export type { LoginAck, LoginResult } from "./login/LoginService.js";
+export { PortalError } from "./login/Portal.js";
 
 // Load
 export { AsyncLoadCommand, LoadCommand } from "./load/LoadCommand.js";

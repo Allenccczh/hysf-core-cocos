@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { resetCoreLogForTests } from "../dist/log/CoreLog.js";
-import { setHttpTransportForTests } from "../dist/net/HttpTextRequester.js";
+import { HttpTransportError, setHttpTransportForTests } from "../dist/net/HttpTextRequester.js";
 import { CoreLog, HttpJsonRequester, HttpRequestTimeoutError, HttpTextRequester, LogConfig } from "../dist/index.js";
 
 describe("HttpTextRequester and HttpJsonRequester", () => {
@@ -25,7 +25,7 @@ describe("HttpTextRequester and HttpJsonRequester", () => {
                 throw new HttpRequestTimeoutError("Request timed out");
             }
             if (attempts === 2) {
-                throw new Error("HTTP 503 Service Unavailable");
+                throw new HttpTransportError("HTTP 503 Service Unavailable");
             }
             return JSON.stringify({ ok: true, version: "0.3.0" });
         });
@@ -42,16 +42,54 @@ describe("HttpTextRequester and HttpJsonRequester", () => {
         assert.ok(logMessages.some((m) => m.includes("success")));
     });
 
-    it("throws descriptive errors on exhausted retries, invalid JSON, or empty URL", async () => {
+    it("保留实际请求参数，诊断信息不包含 URL 参数或响应内容", async () => {
+        const url = "https://example.com/config?token=sensitive";
+        const logs = [];
+        setHttpTransportForTests(async target => {
+            assert.equal(target, url);
+            return "private-response";
+        });
+        await assert.rejects(HttpJsonRequester.requestJson(url, { requestLogger: line => logs.push(line) }),
+            error => /Failed to parse JSON/.test(error.message) && !/sensitive|private-response/.test(error.message));
+        assert.doesNotMatch(logs.join("\n"), /sensitive|private-response/);
+    });
+
+    it("XHR 参数错误立即失败，非 2xx 和网络错误才重试", async () => {
+        const previous = globalThis.XMLHttpRequest;
+        const cause = new TypeError("bad argument");
+        let attempts = 0;
+        globalThis.XMLHttpRequest = class {
+            open() {
+                if (++attempts === 1) throw cause;
+            }
+            send() {
+                if (attempts === 2) return this.onerror();
+                this.status = attempts === 3 ? 503 : 200;
+                this.responseText = "ok";
+                this.onload();
+            }
+        };
+        try {
+            await assert.rejects(HttpTextRequester.requestText("https://example.com"), error => error === cause);
+            assert.equal(attempts, 1);
+            assert.equal(await HttpTextRequester.requestText("https://example.com"), "ok");
+            assert.equal(attempts, 4);
+        } finally {
+            if (previous === undefined) delete globalThis.XMLHttpRequest;
+            else globalThis.XMLHttpRequest = previous;
+        }
+    });
+
+    it("保留重试耗尽时的原始异常，拒绝空地址和无效 JSON", async () => {
         await assert.rejects(() => HttpTextRequester.requestText("   "), /empty or whitespace/);
 
-        setHttpTransportForTests(async () => {
-            throw new Error("Network request failed");
-        });
-        await assert.rejects(
-            () => HttpTextRequester.requestText("https://example.com/fail", { retryCount: 1 }),
-            /Request failed after 2 attempt\(s\)/,
-        );
+        for (const cause of [new HttpTransportError("Network request failed"), new HttpRequestTimeoutError("timeout")]) {
+            let attempts = 0;
+            setHttpTransportForTests(async () => { attempts++; throw cause; });
+            await assert.rejects(HttpTextRequester.requestText("https://example.com/fail", { retryCount: 1 }),
+                error => error === cause);
+            assert.equal(attempts, 2);
+        }
 
         setHttpTransportForTests(async () => "{invalid-json");
         await assert.rejects(

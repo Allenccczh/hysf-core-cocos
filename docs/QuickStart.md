@@ -9,7 +9,7 @@
 1. 在业务项目根目录安装固定版本标签：
 
    ```powershell
-   npm install "git+https://github.com/Allenccczh/hysf-core-cocos.git#v0.3.0"
+   npm install "git+https://github.com/Allenccczh/hysf-core-cocos.git#v0.4.0"
    ```
 
 2. 创建 `QuickStartAppConfigs.ts`，集中定义项目的全部马甲 `AppConfigItem`（填写 `gameID` 与对应渠道广告位、分享和订阅参数）以及本次出包选用的 `CURRENT_GAME_ID`。
@@ -24,6 +24,7 @@ import type { AppConfigItem } from "@hysf/core-cocos";
 
 export const MAIN_GAME_ID = 1001;
 export const VARIANT_GAME_ID = 1002;
+const CONFIG_URL = ""; // 按需填写主包和马甲共用的完整配置地址。
 
 /** 本次出包或预览选用的当前 Game ID。切换马甲出包时修改此值。 */
 export const CURRENT_GAME_ID = MAIN_GAME_ID;
@@ -31,6 +32,7 @@ export const CURRENT_GAME_ID = MAIN_GAME_ID;
 export const APP_CONFIGS: readonly AppConfigItem[] = [
     {
         gameID: MAIN_GAME_ID,
+        configUrl: CONFIG_URL,
         name: "主包示例",
         wechatAdID: "替换为微信激励广告位",
         wechatIAdID: "替换为微信插屏广告位",
@@ -49,6 +51,7 @@ export const APP_CONFIGS: readonly AppConfigItem[] = [
     },
     {
         gameID: VARIANT_GAME_ID,
+        configUrl: CONFIG_URL,
         name: "马甲包示例",
         wechatAdID: "替换为马甲微信激励广告位",
         byteAdID: "替换为马甲抖音激励广告位",
@@ -78,10 +81,6 @@ export interface PlatformBootstrapResult {
 
 let m_configsRegistered = false;
 
-function defaultConfigUrl(platform: PLATFORM_TYPE): string {
-    return `https://example.com/config/${PLATFORM_TYPE[platform]}.json`;
-}
-
 // 在游戏启动入口调用一次，完成日志配置、应用配置注册、马甲选用与平台适配器初始化。
 export function bootstrapPlatform(options: PlatformBootstrapOptions = {}): PlatformBootstrapResult {
     if (!m_configsRegistered) {
@@ -97,7 +96,7 @@ export function bootstrapPlatform(options: PlatformBootstrapOptions = {}): Platf
 
     const manager = PlatformManager.getInstance();
     const { platform: platformType, configUrl } = manager.init({
-        getConfigUrl: options.getConfigUrl ?? defaultConfigUrl,
+        getConfigUrl: options.getConfigUrl ?? (() => AppConfig.getAppConfig().configUrl ?? ""),
         onEvent: (event, payload) => {
             if (event === SdkEvent.CHECK_SCENE) {
                 log("[PlatformBootstrap] 收到原生切回前台通知", payload);

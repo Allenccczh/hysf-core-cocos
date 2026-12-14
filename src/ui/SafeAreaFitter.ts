@@ -17,7 +17,7 @@ export interface SafeAreaInsets {
 @ccclass("hysf.SafeAreaFitter")
 export class SafeAreaFitter extends Component {
     /** 在设备顶部安全区之上额外追加的顶部留白（UI 坐标单位，默认 0）。 */
-    @property()
+    @property
     public topPadding = 0;
 
     private m_lastVisibleWidth = -1;

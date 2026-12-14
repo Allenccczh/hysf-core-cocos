@@ -5,6 +5,13 @@ export interface JsonObject {
 }
 export interface JsonArray extends Array<JsonValue> {
 }
+export declare function requireInteger(text: string, name: string, value: unknown, parent?: string): void;
+export declare function requestAck<T extends {
+    code: number;
+}>(url: string, data: object, timeoutMs: number, retryCount: number): Promise<{
+    ack: T;
+    text: string;
+}>;
 export declare class HttpJsonRequester {
     static requestJson<T = JsonValue>(url: string, options?: HttpRequestOptions): Promise<T>;
 }

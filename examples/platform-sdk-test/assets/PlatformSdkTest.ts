@@ -2,6 +2,13 @@ import { _decorator, Button, Component, error, instantiate, isValid, Label, log,
 import {
     AppConfig,
     CommandScheduler,
+    ConfigCommand,
+    LoadPipeline,
+    LoginCommand,
+    PortalLoginCommand,
+    PortalError,
+    ShortConnect,
+    ShortConnectError,
     ContentVariant,
     ModuleManager,
     PLATFORM_TYPE,
@@ -141,6 +148,8 @@ export class PlatformSdkTest extends Component {
     @property(Button) private m_rewardButton: Button = null!;
     @property(Button) private m_interstitialButton: Button = null!;
 
+    @property({ tooltip: "Windows / Web 测试账号" }) private m_debugAccount = "TESTCORE_COCOS";
+
     private m_infoLabel?: Label;
     private m_platform?: PlatformBase;
     private m_unsubscribeShow?: () => void;
@@ -156,7 +165,7 @@ export class PlatformSdkTest extends Component {
         this.m_statusLabel.string = "正在初始化…";
 
         try {
-            const { platform: sdk, platformType, configUrl } = bootstrapPlatform({
+            const { platform: sdk, platformType } = bootstrapPlatform({
                 gameID: CURRENT_GAME_ID,
                 onEvent: (event, payload) => this.handleSdkEvent(event, payload),
             });
@@ -177,7 +186,6 @@ export class PlatformSdkTest extends Component {
                 platform: PLATFORM_TYPE[platformType],
                 gameID: appConfig.gameID,
                 name: appConfig.name,
-                configUrl,
             });
 
             // 启动 ModuleManager 并注册 CommandScheduler，供底层命令与 LoadPipeline 逐帧推进。
@@ -366,18 +374,60 @@ export class PlatformSdkTest extends Component {
             `内容变体: GameID ${variantGameId} / ${variantPlatform}`;
     }
 
-    // 测试平台能否返回登录凭证。
+    // 仅对本次登录所需的服务地址进行检查。
+    private requireUrl(value: string, field: string): string {
+        const message = `远程配置缺少有效的 ${field}`;
+        // 部分小游戏宿主没有 URL 构造器，先检查完整的协议、主机和端口。
+        const match = /^https?:\/\/(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*|\[[\da-f:]+\])(?::(\d{1,5}))?(?:[/?#][^\s\\]*)?$/i.exec(value);
+        if (!match || Number(match[1]) > 65535) throw new Error(message);
+        if (typeof URL === "function") {
+            try {
+                new URL(value);
+            } catch {
+                throw new Error(message);
+            }
+        }
+        return value;
+    }
+
+    // 由业务决定登录步骤，桌面和浏览器只下载配置并登录游戏服。
     private testLogin(): void {
         void this.runTest("登录", async (platform) => {
-            const supported = platform.autoLogin();
-            try {
-                return await platform.login() ? "已取得登录凭证" : "未取得登录凭证";
-            } catch (cause) {
-                if (!supported) {
-                    return "当前平台不支持登录";
-                }
-                throw cause;
+            const configUrl = AppConfig.getAppConfig().configUrl;
+            if (!configUrl?.trim()) return "请先配置远程配置地址";
+            const type = platform.platformType;
+            const debug = type === PLATFORM_TYPE.WINDOWS || type === PLATFORM_TYPE.WEBMOBILE;
+            if (debug && !this.m_debugAccount.trim()) return "请配置调试账号";
+            if (CommandScheduler.getInstance().hasPendingCommands) return "有命令正在执行，请稍后重试";
+
+            const config = new ConfigCommand(configUrl, type);
+            const portal = debug ? undefined : PortalLoginCommand.createDeferred(() => {
+                this.requireUrl(config.result!.serverUrl, "serverUrl");
+                return this.requireUrl(config.result!.portalUrl, "portalUrl");
+            });
+            const login = LoginCommand.createDeferred(() => {
+                ShortConnect.initialize(this.requireUrl(config.result!.serverUrl, "serverUrl"));
+                return portal ? portal.result! : { accountName: this.m_debugAccount.trim() };
+            });
+            const { tracker, accepted } = LoadPipeline.enqueue([
+                { id: "config", command: config },
+                ...(portal ? [{ id: "portalLogin", command: portal, dependsOn: ["config"] }] : []),
+                { id: "login", command: login, dependsOn: [portal ? "portalLogin" : "config"] },
+            ]);
+            if (!accepted) return "登录命令未加入队列";
+            while (!tracker.isFinished) {
+                await new Promise<void>(resolve => setTimeout(resolve, 16));
             }
+            const failure = tracker.firstFailure;
+            if (failure instanceof PortalError || failure instanceof ShortConnectError) {
+                const stage = failure instanceof PortalError ? "Portal" : "游戏服";
+                return `${stage}登录失败（${failure.code}）${failure.message}`;
+            }
+            if (tracker.isFailed) {
+                const stage = config.failure ? "配置加载" : portal?.failure ? "平台登录" : "游戏服登录";
+                return `${stage}失败：${failure instanceof Error ? failure.message : "请查看日志"}`;
+            }
+            return login.result ? `登录成功  ·  playerID = ${login.result.playerID}` : "登录已取消";
         });
     }
 

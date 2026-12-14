@@ -11,6 +11,7 @@ export enum LogCategory {
     Command = 8,
     Audio = 10,
     Net = 11,
+    Config = 12,
 }
 
 const VALID_CATEGORIES = new Set<number>([
@@ -25,6 +26,7 @@ const VALID_CATEGORIES = new Set<number>([
     LogCategory.Command,
     LogCategory.Audio,
     LogCategory.Net,
+    LogCategory.Config,
 ]);
 
 // 检查值是否为已定义的内置日志分类枚举。

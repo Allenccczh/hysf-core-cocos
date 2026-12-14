@@ -36,6 +36,7 @@ CoreLog.configure(logConfig);
 | `Platform` | 是 | 平台初始化、登录、广告、分享与侧边栏诊断 |
 | `Audio` | 是 | 音乐与音效 |
 | `Net` | 是 | `HttpTextRequester` / `HttpJsonRequester` 请求与重试 |
+| `Config`（`12`） | 是 | 远程配置加载与解析 |
 | `Resource` | 否 | 资源加载与句柄生命周期 |
 | `Pool` | 否 | 对象池复用与回收 |
 | `Load` | 否 | 加载进度与步骤 |

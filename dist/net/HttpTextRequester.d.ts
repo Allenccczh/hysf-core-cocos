@@ -28,6 +28,9 @@ export interface NormalizedHttpRequestOptions {
     readonly withCredentials: boolean;
 }
 export type HttpTransport = (url: string, options: NormalizedHttpRequestOptions) => Promise<string>;
+export declare class HttpTransportError extends Error {
+    constructor(message: string);
+}
 export declare class HttpRequestTimeoutError extends Error {
     constructor(message: string);
 }

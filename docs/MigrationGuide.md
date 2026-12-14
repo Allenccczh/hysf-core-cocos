@@ -28,8 +28,8 @@
 
 以下模块强依赖特定项目协议、美术资源、词典或编辑器习惯，**不要迁入 Core**：
 
-- `game/`（玩家存档、业务数据中心）、`login/`、`stage/`（关卡状态机）
-- `net/ShortConnect.ts`（业务短连接协议、弹窗提示）
+- `game/`（玩家存档、业务数据中心）、登录界面、`stage/`（关卡状态机）
+- 项目专用短连接协议及弹窗提示。通用请求和登录流程见 [Net](Net.md) 和 [Login](Login.md)。
 - `i18n/`（项目多语言词典与插件桥接）
 - `ui/GlobalClickAudio.ts`（绑定特定音效路径 `"audio/click"` 的全局点击反馈）
 - `common/scripts/perform/UIAutoAni.ts`（项目自定义弹窗入场／退场动效）
@@ -80,9 +80,9 @@ export abstract class ProjectUIBase<TParams = unknown> extends UIBase<TParams> {
 }
 ```
 
-### 2.3 `ShortConnect` 复用 Core `HttpJsonRequester`
+### 2.3 迁移游戏服短连接
 
-将 `ShortConnect` 内部的 `XMLHttpRequest` 样板替换为 `@hysf/core-cocos` 提供的 `HttpJsonRequester.requestJson<T>(url, options)`，只保留业务签名、鉴权头与错误码弹窗提示。
+从 `@hysf/core-cocos` 导入 `ShortConnect`，先调用 `initialize(serverUrl)`。回调接口保留原有前四个参数，删除 `showFailToast`，通过闭包传递额外参数。业务失败也会回调。需要捕获传输错误或业务异常时使用 `sendRequestAsync`，由接入方展示提示。
 
 ---
 

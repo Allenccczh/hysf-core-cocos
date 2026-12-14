@@ -82,7 +82,7 @@ let SafeAreaFitter = SafeAreaFitter_1 = class SafeAreaFitter extends Component {
     }
 };
 __decorate([
-    property()
+    property
 ], SafeAreaFitter.prototype, "topPadding", void 0);
 SafeAreaFitter = SafeAreaFitter_1 = __decorate([
     ccclass("hysf.SafeAreaFitter")
