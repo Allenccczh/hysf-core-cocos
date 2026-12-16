@@ -6,14 +6,14 @@
 
 Record 基于 [LocalStorage](<Common.md#storage>) 与 [TimeAssit](<Common.md#time-assit>)，为本地整数计数提供持久化与可选的日／周／月自动过期机制（例如每日活动次数、关卡尝试次数、累计计数）。
 
-本模块**不耦合任何服务端接口**、不自动上报网络、不是通用对象存档，也不适用于服务端权威限次或防作弊判断。若业务需要将本地变更同步到游戏服务器，可通过 `RecordControl.getInstance().onChange(...)` 订阅后在业务层自行上报。
+默认仅保存在本地。通过 [SaveManager](Save.md) 开启云同步后，游戏服登录成功会自动合并和上传。业务无需再订阅 `onChange` 重复上报。限次依赖设备时间，不适用于服务端权威校验。
 
 ## 最小使用示例
 
 ```typescript
 import { RecordControl, RecordType } from "@hysf/core-cocos";
 
-const DAILY_ATTEMPTS_KEY = "activity.dailyAttempts";
+const DAILY_ATTEMPTS_KEY = "activityDailyAttempts";
 const DAILY_LIMIT = 3;
 
 export function tryConsumeDailyAttempt(activityId: string): boolean {
@@ -33,6 +33,8 @@ export function tryConsumeDailyAttempt(activityId: string): boolean {
 | --- | --- |
 | `RecordControl.getInstance()` | 获取全局唯一的记录控制器单例 |
 | `getRecord(key, customKey = "")` | 获取 `key + customKey` 对应的唯一 `CoreRecord` 实例（首次访问从本地存储惰性恢复） |
+| `getLocalValue(key, customKey = "")` | 只读预览，缺失或损坏返回 null，过期返回 0，不创建实例、索引或上传 |
+| `onCloudRecordsApplied(listener)` | 首次合并后通知一次，返回退订函数。云端合并不触发本地 onChange |
 | `onChange(listener)` | 订阅任意记录发生 `increment` 或 `reset` 后的变更事件，返回退订函数 |
 | `CoreRecord.key` / `customKey` | 只读身份键，大小写敏感 |
 | `CoreRecord.getValue()` | 未到期或永久有效时返回整数值，到期时返回 `0`（不写回存储、不触发变更事件） |
@@ -50,6 +52,16 @@ export function tryConsumeDailyAttempt(activityId: string): boolean {
 | `RecordType.Day` | 下一个设备本地零点 |
 | `RecordType.Week` | 下一个设备本地周一零点 |
 | `RecordType.Month` | 下个月首日的设备本地零点 |
+
+## 协议与合并
+
+无论是否开启同步，主键不得为空白。两段键名均不能包含点号、空字符或以 `$` 开头。customKey 可空，不可为 `value` 或 `deadline`。数值、增量和结果必须为 Int32，截止时间为非负 Int32 秒。传入非法参数会抛错。不迁移不合规旧档。
+
+保留本地存储键和 `value|deadline` 格式。保存或首次读取有效记录时建立索引，重启可补传已索引但尚未访问的记录。未登记且未访问的旧档无法枚举。只读默认值与过期数据不上传。
+
+登录时逐条比较原始值和截止时间。两端相同只确认基准。云端与上次确认完全相同而本地改变时，保留并上传本地。云端已有记录且无基准，或双方都改变时，原地更新已有实例并保存云端快照。云端缺少记录时补传有效本地值。
+
+所有记录共用一条队列，上传到 `/sc_record/updateRecord`，请求的 `custom` 对应 `customKey`。同一 key 应统一使用空或非空 customKey。已有云端结构时只同步匹配的记录，新键首次上传时确定结构。首次上传前本地已混用时两者仅本地保存。
 
 ## 生命周期、失败与排错
 

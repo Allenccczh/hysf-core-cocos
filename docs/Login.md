@@ -1,6 +1,6 @@
 # Config、PortalLogin 与 Login
 
-平台初始化不会下载配置，也不会自动登录。业务可以只使用其中任意一步，或全部跳过。引擎的测试按钮在每次点击时重新创建批次。
+平台初始化不会下载配置，也不会自动登录。业务可以只使用其中任意一步，或全部跳过。示例首页和云存档页共享登录任务与玩家身份。
 
 | 任务 | 独立异步入口 | 对应命令 | 必要条件 |
 |---|---|---|---|
@@ -9,6 +9,18 @@
 | 用已有账号登录 | `LoginService.loginServerAsync(accountName, openID)` | `LoginCommand` | 已初始化平台并调用 `ShortConnect.initialize(serverUrl)`，openID 可省略 |
 
 **迁移旧调用**　原来的 `new LoginCommand(portalUrl)` 需改成两个命令，或在初始化游戏服后使用保留的 `LoginService.loginAsync(portalUrl)`。新的 `LoginCommand` 第一项必须是账号，拒绝空白和含 `://` 的地址。原来的调试构造方式改为 `new LoginCommand("tester")`。快捷入口 `LoginService.debugLoginAsync("tester")` 仍限 Windows、编辑器和普通 Web。
+
+## 登录状态与后台登录
+
+单次登录、登录命令和后台登录共享 `LoginService.currentLogin`，首次成功前为 `null`。`isLoggedIn` 表示已有玩家身份，`isLoggingIn` 包含后台取码与重试。仅兑换 Portal 身份不会发布游戏服登录。主动调用单次登录仍会发请求。
+
+`LoginResult` 还包含只读的 `isNew`、`stage`、`recordList` 登录快照。记录按两层属性名展开成 `LoginRecord` 数组，每项含 `key`、`customKey`、`value` 和 `deadline`。有效布尔值 `isNew` 搭配省略的记录字段表示空列表。旧服只返回 id 或某模块数据无效时，对应字段为 `null`，该模块继续使用本地档。登录后的实时值从 [StageControl 和 RecordControl](Save.md) 读取。
+
+开局可单独调用 `LoginService.startBackgroundLoginAsync(options)`，不要同时调度登录命令。重复调用复用首次任务和参数，取消或失败后可重新启动。
+
+- `debugAccount` 在 Windows 和 Web 必填。小游戏忽略。缺少 `serverUrl` 或小游戏的 `portalUrl` 时，从当前 AppConfig 的 configUrl 获取。
+- SDK 取码最多等待 10 秒。默认静默，用户主动操作时可设 `interactiveFirstAttempt: true`，允许首次交互。后续重试静默，取得 Portal 账号后只重试游戏服。`retryIntervalSeconds` 默认 10 秒，地址配置错误需先修正。
+- 可传入 `signal`，例如宿主的 `AbortController.signal`。小游戏缺少 AbortController 时，从包根导入 `RequestController`，创建 `const lifetime = new RequestController()` 并直接传 `signal: lifetime`。游戏结束时调用 `lifetime.abort()` 取消登录及该次登录启动的同步。关闭加载界面时保留。只想关闭云存档时使用 `SaveManager.setCloudSaveEnabled(false)`。
 
 ## 远程配置
 

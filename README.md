@@ -6,7 +6,8 @@ Hysf Core Cocos 是面向 Cocos Creator 3.8.8 小游戏项目的共享运行库�
 
 ## 版本与安装
 
-- 当前包版本：**0.4.0**，版本及依赖以 [package.json](<package.json>) 为准。
+- 当前包版本：**0.5.0**，版本及依赖以 [package.json](<package.json>) 为准。
+- **升级到 0.5.0**　新增[云存档与主线关卡](<docs/Save.md>)和[后台登录](<docs/Login.md>)。云存档默认关闭。[Record](<docs/Record.md>) 即使仅在本地使用，也会按服务端协议校验键名和 Int32 范围，不迁移不合规旧档。
 - 目标引擎版本：**Cocos Creator 3.8.8**。
 - 开发仓库包含基于 Node 的核心逻辑单元测试（`npm test`）和 Creator 平台测试工程；自动化测试与浏览器预览仅验证通用逻辑与模拟行为，不代替各小游戏渠道真机验证。
 - 查阅文档时切换到项目锁定的版本标签或提交；升级时查阅目标版本，不将默认分支说明直接套用到旧版本。
@@ -14,7 +15,7 @@ Hysf Core Cocos 是面向 Cocos Creator 3.8.8 小游戏项目的共享运行库�
 在 Cocos Creator 项目的根目录安装固定版本标签：
 
 ```powershell
-npm install "git+https://github.com/Allenccczh/hysf-core-cocos.git#v0.4.0"
+npm install "git+https://github.com/Allenccczh/hysf-core-cocos.git#v0.5.0"
 ```
 
 将使用方项目生成或更新的 `package.json` 和 `package-lock.json` 一并纳入版本控制，不直接跟随开发分支；其他成员拉取后可使用 `npm ci` 安装锁定版本。`@dn-sdk/minigame@1.5.11` 会随包安装，但其初始化和上报由接入项目负责。
@@ -68,6 +69,7 @@ import type { AppConfigItem, PlatformBase, PlatformShowInfo, ResourceHandle } fr
 | 基础类型本地键值存储 | Common / Storage | [LocalStorage](<docs/Common.md#storage>) |
 | Unix 秒、本地日／周／月重置边界与数字格式化 | Common / TimeAssit | [时间工具](<docs/Common.md#time-assit>) |
 | 本地整数记录、日／周／月周期计数与限次 | Record | [记录与周期计数](<docs/Record.md>) |
+| 云存档开关、关卡恢复、离线补传与上传重试 | Save / Stage | [云存档与主线关卡](<docs/Save.md>) |
 | 带超时与重试的 HTTP 文本／JSON 请求、游戏服短连接 | Net | [HTTP 请求](<docs/Net.md>) |
 | 独立下载配置、获取平台身份、登录游戏服 | Config / Login | [三阶段接入与迁移](<docs/Login.md>) |
 | 分阶段 DAG 加载编排、带权重命令与进度汇总 | Load | [加载编排与进度](<docs/Load.md>) |

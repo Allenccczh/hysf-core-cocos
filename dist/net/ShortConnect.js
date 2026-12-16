@@ -27,18 +27,19 @@ export function ensureServerInitialized() {
     }
 }
 // 拼接游戏服路径并校验公共响应字段。
-function requestServer(data, urlSuffix, needRetry) {
-    return __awaiter(this, void 0, void 0, function* () {
+function requestServer(data_1, urlSuffix_1, needRetry_1, signal_1) {
+    return __awaiter(this, arguments, void 0, function* (data, urlSuffix, needRetry, signal, retryIntervalMs = 0) {
         ensureServerInitialized();
         const url = m_serverUrl + "/" + urlSuffix.replace(/^\/+/, "");
-        return requestAck(url, data, 5000, needRetry ? 4 : 0);
+        const retries = typeof needRetry === "number" ? needRetry : needRetry ? 4 : 0;
+        return requestAck(url, data, 5000, retries, { signal, retryIntervalMs, delayAfterTimeout: true });
     });
 }
 // 仅供包内需要校验原始协议字段的调用使用。
-export function requestServerSuccess(data, urlSuffix, needRetry) {
-    return __awaiter(this, void 0, void 0, function* () {
+export function requestServerSuccess(data_1, urlSuffix_1, needRetry_1, signal_1) {
+    return __awaiter(this, arguments, void 0, function* (data, urlSuffix, needRetry, signal, retryIntervalMs = 0) {
         var _a;
-        const response = yield requestServer(data, urlSuffix, needRetry);
+        const response = yield requestServer(data, urlSuffix, needRetry, signal, retryIntervalMs);
         const { ack } = response;
         if (ack.code !== 0)
             throw new ShortConnectError(ack.code, (_a = ack.msg) !== null && _a !== void 0 ? _a : "");

@@ -1,5 +1,7 @@
 import { CoreLog } from "../log/CoreLog.js";
 import { LogCategory } from "../log/LogCategory.js";
+import { checkCanceled, waitFor, waitForRetry } from "./RequestSignal.js";
+import type { RequestSignal } from "./RequestSignal.js";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE";
 
@@ -10,6 +12,10 @@ export interface HttpRequestOptions {
     retryCount?: number;
     /** 非超时失败后的重试间隔（毫秒），默认 0。 */
     retryIntervalMs?: number;
+    /** 超时重试是否也等待 retryIntervalMs，默认立即重试。 */
+    delayAfterTimeout?: boolean;
+    /** 取消当前传输和后续重试。 */
+    signal?: RequestSignal;
     /** 可选的外部请求日志回调。 */
     requestLogger?: (message: string) => void;
     /** HTTP 请求方法，默认 GET。 */
@@ -26,6 +32,8 @@ export interface NormalizedHttpRequestOptions {
     readonly timeoutMs: number;
     readonly retryCount: number;
     readonly retryIntervalMs: number;
+    readonly delayAfterTimeout: boolean;
+    readonly signal?: RequestSignal;
     readonly requestLogger: (message: string) => void;
     readonly method: HttpMethod;
     readonly headers: Record<string, string>;
@@ -64,6 +72,7 @@ interface XhrLike {
     open(method: string, url: string, async: boolean): void;
     setRequestHeader(name: string, value: string): void;
     send(body?: string | null): void;
+    abort?(): void;
 }
 
 type XhrConstructor = new () => XhrLike;
@@ -71,14 +80,15 @@ type XhrConstructor = new () => XhrLike;
 let m_transportOverride: HttpTransport | null = null;
 
 // 使用 XMLHttpRequest 执行单次文本请求，兼容浏览器与小游戏宿主适配器。
-function defaultXhrTransport(url: string, options: NormalizedHttpRequestOptions): Promise<string> {
+async function defaultXhrTransport(url: string, options: NormalizedHttpRequestOptions): Promise<string> {
     const XhrCtor = (globalThis as { XMLHttpRequest?: XhrConstructor }).XMLHttpRequest;
     if (!XhrCtor) {
-        return Promise.reject(new Error("XMLHttpRequest is unavailable in the current runtime."));
+        throw new Error("XMLHttpRequest is unavailable in the current runtime.");
     }
 
-    return new Promise<string>((resolve, reject) => {
-        const xhr = new XhrCtor();
+    const xhr = new XhrCtor();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const request = new Promise<string>((resolve, reject) => {
         xhr.open(options.method, url, true);
         xhr.responseType = "text";
         xhr.timeout = options.timeoutMs;
@@ -99,8 +109,18 @@ function defaultXhrTransport(url: string, options: NormalizedHttpRequestOptions)
         xhr.ontimeout = () => reject(new HttpRequestTimeoutError(`Request timed out after ${options.timeoutMs} ms`));
         xhr.onabort = () => reject(new Error("Request aborted"));
 
+        // 部分小游戏适配器不会把 xhr.timeout 转交给宿主。
+        timer = setTimeout(() => {
+            xhr.ontimeout?.();
+            xhr.abort?.();
+        }, options.timeoutMs);
         xhr.send(options.body);
     });
+    try {
+        return await waitFor(request, options.signal, () => xhr.abort?.());
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 // 提供带超时、重试与诊断日志的轻量 HTTP 文本请求工具。
@@ -124,12 +144,15 @@ export class HttpTextRequester {
         const logUrl = url.split(/[?#]/, 1)[0];
 
         for (let attempt = 0; ; attempt++) {
+            checkCanceled(options.signal);
             const attemptNumber = attempt + 1;
             const startedAt = Date.now();
             this.writeLog(options, `request attempt ${attemptNumber}/${totalAttempts} start, method:${options.method}, url:${logUrl}`, false);
 
             try {
-                const text = await transport(url, options);
+                const request = transport(url, options);
+                const text = await (transport === defaultXhrTransport ? request : waitFor(request, options.signal));
+                checkCanceled(options.signal);
                 this.writeLog(
                     options,
                     `request attempt ${attemptNumber}/${totalAttempts} success, costMs:${Date.now() - startedAt}, url:${logUrl}`,
@@ -152,11 +175,11 @@ export class HttpTextRequester {
                     throw error;
                 }
 
-                const retryDelayMs = isTimeout ? 0 : options.retryIntervalMs;
+                const retryDelayMs = isTimeout && !options.delayAfterTimeout ? 0 : options.retryIntervalMs;
                 const retryTiming = retryDelayMs > 0 ? `in ${retryDelayMs}ms` : "immediately";
                 this.writeLog(options, `request retry ${attemptNumber + 1}/${totalAttempts} ${retryTiming}, url:${logUrl}`, false);
                 if (retryDelayMs > 0) {
-                    await new Promise<void>((resolve) => setTimeout(resolve, retryDelayMs));
+                    await waitForRetry(retryDelayMs, options.signal);
                 }
             }
         }
@@ -170,6 +193,8 @@ export class HttpTextRequester {
             timeoutMs: Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : this.DEFAULT_TIMEOUT_MS,
             retryCount: Number.isFinite(retryCount) ? Math.max(0, Math.floor(retryCount)) : this.DEFAULT_RETRY_COUNT,
             retryIntervalMs: Number.isFinite(retryIntervalMs) ? Math.max(0, retryIntervalMs) : this.DEFAULT_RETRY_INTERVAL_MS,
+            delayAfterTimeout: options?.delayAfterTimeout ?? false,
+            signal: options?.signal,
             requestLogger: options?.requestLogger ?? (() => {}),
             method: options?.method ?? "GET",
             headers: options?.headers ? { ...options.headers } : {},

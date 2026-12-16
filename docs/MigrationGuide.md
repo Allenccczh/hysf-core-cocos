@@ -16,7 +16,7 @@
 | `core/Module.ts` / `Singleton.ts` | `Module` / `ModuleManager` / `Singleton` | 补齐启动失败自动反序回滚、迟注册下帧启动、反序停止；剔除弱类型 `ContextStack` |
 | 散落的 `localStorage` 直调 | `LocalStorage` | 统一兼容 `sys.localStorage` 与浏览器 `localStorage`，缺键返回 `null`，内置异常保护 |
 | `common/TimeAssit.ts` | `TimeAssit` | **修复原周／月重置空桩（返回毫秒）缺陷**，剔除 `LanguageControl` 依赖 |
-| `record/RecordControl.ts` | `RecordControl` + `CoreRecord` | 纯本地存储零网络耦合；通过 `onChange` 订阅把服务端上报留在业务层 |
+| `record/RecordControl.ts` | `RecordControl` + `CoreRecord` | 默认本地存储，可通过 [SaveManager](Save.md) 开启统一同步 |
 | `net/HttpTextRequester.ts` / `HttpJsonRequester.ts` | `HttpTextRequester` / `HttpJsonRequester` | 统一收口到 `LogCategory.Net` 日志，并保留超时与指数/固定间隔重试 |
 | `load/LoadModule.ts` | `LoadCommand` / `AsyncLoadCommand` / `LoadProgressTracker` / `LoadPipeline` | 剥离 `gamemain` / `LoginCommand` 业务硬编码，保留 `dependsOn` DAG 拓扑分层与连续进度 |
 | `resource/ResourceManager.ts` | `ResourceManager` + `ResourceHandle<T>` + `SwitchSceneCommand` | 统一泛型管线 + 幂等句柄防误释放，保留 `/spriteFrame` 补齐、图集失效自愈与远程图销毁 |
@@ -41,7 +41,7 @@
 
 ### 2.1 `RecordControl` 与业务 `ShortConnect` 解耦
 
-旧项目在 `RecordControl` 内部直接调用 `ShortConnect` 上报 `/sc_record/updateRecord`。迁移后只需在启动初始化处订阅 `RecordControl.getInstance().onChange`：
+使用[统一云存档](Save.md)时，移除自行上报 `/sc_record/updateRecord` 的逻辑，避免重复上传。先核对[记录键名与整数范围](Record.md)。仅在关闭内置云同步、沿用其他业务协议时，才通过 `onChange` 自行上报。
 
 ```typescript
 import { RecordControl } from "@hysf/core-cocos";

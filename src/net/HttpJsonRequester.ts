@@ -17,10 +17,15 @@ function parseJson<T>(url: string, text: string): T {
     }
 }
 
+// 只接受有符号 32 位整数。
+export function isInt32(value: unknown): value is number {
+    return typeof value === "number" && Number.isInteger(value) && value >= -2147483648 && value <= 2147483647;
+}
+
 // JSON.parse 会把 0.0 和 1e2 转成整数。只检查目标对象的原始字段，跳过字符串和其他嵌套对象。
 export function requireInteger(text: string, name: string, value: unknown, parent?: string): void {
     const message = `响应缺少有效的整数字段 ${name}。`;
-    if (typeof value !== "number" || !Number.isInteger(value) || value < -2147483648 || value > 2147483647) {
+    if (!isInt32(value)) {
         throw new Error(message);
     }
     const tokens = /"((?:[^"\\]|\\.)*)"(\s*:\s*)?|[{}\[\]]/g;
@@ -49,8 +54,12 @@ export function requireInteger(text: string, name: string, value: unknown, paren
 }
 
 // Portal 和游戏服共用 JSON POST、业务码校验，原文仅供内部校验其他协议字段。
-export async function requestAck<T extends { code: number }>(url: string, data: object, timeoutMs: number, retryCount: number) {
+export async function requestAck<T extends { code: number }>(
+    url: string, data: object, timeoutMs: number, retryCount: number,
+    options?: Pick<HttpRequestOptions, "signal" | "retryIntervalMs" | "delayAfterTimeout">,
+) {
     const text = await HttpTextRequester.requestText(url, {
+        ...options,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),

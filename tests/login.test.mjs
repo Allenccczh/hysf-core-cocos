@@ -14,6 +14,7 @@ import {
 
 const PORTAL = "https://portal.test/login";
 const SERVER = "https://game.test";
+const NO_SAVE = { isNew: null, stage: null, recordList: null };
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 // 通过实际平台选择逻辑安装可控的 SDK 登录回调。
@@ -54,7 +55,7 @@ describe("Login", () => {
                 return JSON.stringify(url === PORTAL ? { code: 0, username: accountName } : { code: 0, data: { id: 12 } });
             });
             await assert.rejects(LoginService.debugLoginAsync("tester"));
-            assert.deepEqual(await LoginService.loginAsync(PORTAL), { accountName, openID: "user", playerID: 12 });
+            assert.deepEqual(await LoginService.loginAsync(PORTAL), { accountName, openID: "user", playerID: 12, ...NO_SAVE });
             assert.deepEqual(requests, [
                 [PORTAL, { portalAppID: 1001, code: "temporary", ...(type === "wx" ? { chid: 1, subchid: "" } : {}) }, 10000, 0],
                 [SERVER + "/sc_login", { accountName, platform: channel }, 5000, 4],
@@ -135,7 +136,7 @@ describe("Login", () => {
             scheduler.tick(0);
             assert.equal(command.state, code ? CommandState.Failed : CommandState.Succeeded);
             assert.equal(command.progress, code ? 0 : 1);
-            assert.deepEqual(command.result, code ? undefined : { accountName: "test", openID: "", playerID: 13 });
+            assert.deepEqual(command.result, code ? undefined : { accountName: "test", openID: "", playerID: 13, ...NO_SAVE });
             if (code) assert.ok(command.failure instanceof ShortConnectError);
         }
     });
@@ -237,7 +238,7 @@ describe("Login", () => {
         scheduler.tick(0);
         await flush();
         scheduler.tick(0);
-        assert.deepEqual(login.result, { accountName: "known", openID: "user", playerID: 19 });
+        assert.deepEqual(login.result, { accountName: "known", openID: "user", playerID: 19, ...NO_SAVE });
         assert.deepEqual(urls, [PORTAL, SERVER + "/sc_login"]);
     });
 

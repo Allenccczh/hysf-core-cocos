@@ -47,7 +47,9 @@ export async function fetchRemoteConfig(): Promise<RemoteGameConfig> {
 | `method` | `"GET"` | 支持 `"GET"` / `"POST"` / `"PUT"` / `"DELETE"` |
 | `timeoutMs` | `8000` | 单次请求超时（毫秒） |
 | `retryCount` | `2` | 失败后额外重试次数（`0` 表示不重试） |
-| `retryIntervalMs` | `0` | 非超时失败后的重试延迟（毫秒）；超时失败立即进入下一次重试 |
+| `retryIntervalMs` | `0` | 传输失败后的重试延迟（毫秒） |
+| `delayAfterTimeout` | `false` | 设为 true 时超时也等待 retryIntervalMs，否则立即重试 |
+| `signal` | 无 | 接受 AbortSignal 或包内 RequestController，取消在途请求和等待中的重试 |
 | `headers` | `{}` | 自定义请求头键值对 |
 | `body` | `null` | 请求体字符串 |
 | `withCredentials` | `false` | 跨域请求是否携带凭据 |
@@ -87,6 +89,7 @@ try {
 | Portal | 10 秒 | 0 |
 | 游戏服默认 | 5 秒 | 0 |
 | 游戏服开启 `needRetry` | 5 秒 | 4 |
+| [云存档上传](Save.md) | 5 秒 | 3，每次间隔 2 秒 |
 
 只有网络失败、超时或非 2xx 才按配置重试，耗尽后抛出最后一次原始异常。仅对可重复执行的操作开启重试。参数错误、主动取消、解析错误、业务错误及回调异常均不会重发。短连接发送 JSON POST，需要顶层整数 `code`，可选 `msg`。Portal 和游戏服的 `code`、游戏服登录成功的 `data.id` 必须是有符号 32 位整数，不接受小数或指数写法。普通 HTTP 配置下载无需这些字段。
 

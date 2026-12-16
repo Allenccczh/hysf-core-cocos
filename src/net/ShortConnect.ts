@@ -1,6 +1,7 @@
 import { CoreLog } from "../log/CoreLog.js";
 import { LogCategory } from "../log/LogCategory.js";
 import { requestAck } from "./HttpJsonRequester.js";
+import type { RequestSignal } from "./RequestSignal.js";
 
 export interface BaseAck {
     code: number;
@@ -26,15 +27,20 @@ export function ensureServerInitialized(): void {
 }
 
 // 拼接游戏服路径并校验公共响应字段。
-async function requestServer<T extends BaseAck>(data: object, urlSuffix: string, needRetry: boolean) {
+async function requestServer<T extends BaseAck>(
+    data: object, urlSuffix: string, needRetry: boolean | number, signal?: RequestSignal, retryIntervalMs = 0,
+) {
     ensureServerInitialized();
     const url = m_serverUrl + "/" + urlSuffix.replace(/^\/+/, "");
-    return requestAck<T>(url, data, 5000, needRetry ? 4 : 0);
+    const retries = typeof needRetry === "number" ? needRetry : needRetry ? 4 : 0;
+    return requestAck<T>(url, data, 5000, retries, { signal, retryIntervalMs, delayAfterTimeout: true });
 }
 
 // 仅供包内需要校验原始协议字段的调用使用。
-export async function requestServerSuccess<T extends BaseAck>(data: object, urlSuffix: string, needRetry: boolean) {
-    const response = await requestServer<T>(data, urlSuffix, needRetry);
+export async function requestServerSuccess<T extends BaseAck>(
+    data: object, urlSuffix: string, needRetry: boolean | number, signal?: RequestSignal, retryIntervalMs = 0,
+) {
+    const response = await requestServer<T>(data, urlSuffix, needRetry, signal, retryIntervalMs);
     const { ack } = response;
     if (ack.code !== 0) throw new ShortConnectError(ack.code, ack.msg ?? "");
     return response;

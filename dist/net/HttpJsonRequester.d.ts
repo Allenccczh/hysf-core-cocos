@@ -5,10 +5,11 @@ export interface JsonObject {
 }
 export interface JsonArray extends Array<JsonValue> {
 }
+export declare function isInt32(value: unknown): value is number;
 export declare function requireInteger(text: string, name: string, value: unknown, parent?: string): void;
 export declare function requestAck<T extends {
     code: number;
-}>(url: string, data: object, timeoutMs: number, retryCount: number): Promise<{
+}>(url: string, data: object, timeoutMs: number, retryCount: number, options?: Pick<HttpRequestOptions, "signal" | "retryIntervalMs" | "delayAfterTimeout">): Promise<{
     ack: T;
     text: string;
 }>;

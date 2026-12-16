@@ -18,10 +18,14 @@ function parseJson(url, text) {
         throw new Error(`Failed to parse JSON from "${url.split(/[?#]/, 1)[0]}": ${kind}`);
     }
 }
+// 只接受有符号 32 位整数。
+export function isInt32(value) {
+    return typeof value === "number" && Number.isInteger(value) && value >= -2147483648 && value <= 2147483647;
+}
 // JSON.parse 会把 0.0 和 1e2 转成整数。只检查目标对象的原始字段，跳过字符串和其他嵌套对象。
 export function requireInteger(text, name, value, parent) {
     const message = `响应缺少有效的整数字段 ${name}。`;
-    if (typeof value !== "number" || !Number.isInteger(value) || value < -2147483648 || value > 2147483647) {
+    if (!isInt32(value)) {
         throw new Error(message);
     }
     const tokens = /"((?:[^"\\]|\\.)*)"(\s*:\s*)?|[{}\[\]]/g;
@@ -55,15 +59,10 @@ export function requireInteger(text, name, value, parent) {
         throw new Error(message);
 }
 // Portal 和游戏服共用 JSON POST、业务码校验，原文仅供内部校验其他协议字段。
-export function requestAck(url, data, timeoutMs, retryCount) {
+export function requestAck(url, data, timeoutMs, retryCount, options) {
     return __awaiter(this, void 0, void 0, function* () {
-        const text = yield HttpTextRequester.requestText(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data),
-            timeoutMs,
-            retryCount,
-        });
+        const text = yield HttpTextRequester.requestText(url, Object.assign(Object.assign({}, options), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), timeoutMs,
+            retryCount }));
         const ack = parseJson(url, text);
         requireInteger(text, "code", ack === null || ack === void 0 ? void 0 : ack.code);
         return { ack, text };

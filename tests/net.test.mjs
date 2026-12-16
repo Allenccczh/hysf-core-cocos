@@ -80,6 +80,33 @@ describe("HttpTextRequester and HttpJsonRequester", () => {
         }
     });
 
+    it("宿主忽略 xhr.timeout 时仍会超时并中止请求", async t => {
+        t.mock.timers.enable({ apis: ["setTimeout"] });
+        const previous = globalThis.XMLHttpRequest;
+        let aborted = 0;
+        // 模拟只支持主动中止的小游戏 XHR。
+        globalThis.XMLHttpRequest = class {
+            // 接收请求参数。
+            open() {}
+            // 模拟宿主一直没有回包。
+            send() {}
+            // 记录中止次数并触发宿主回调。
+            abort() {
+                aborted++;
+                this.onabort();
+            }
+        };
+        try {
+            const pending = HttpTextRequester.requestText("https://example.com", { timeoutMs: 5000, retryCount: 0 });
+            t.mock.timers.tick(5000);
+            await assert.rejects(pending, HttpRequestTimeoutError);
+            assert.equal(aborted, 1);
+        } finally {
+            if (previous === undefined) delete globalThis.XMLHttpRequest;
+            else globalThis.XMLHttpRequest = previous;
+        }
+    });
+
     it("保留重试耗尽时的原始异常，拒绝空地址和无效 JSON", async () => {
         await assert.rejects(() => HttpTextRequester.requestText("   "), /empty or whitespace/);
 

@@ -143,7 +143,7 @@ async function openSidebarDialog(platform: PlatformBase): Promise<() => void> {
 | `platformType` / `safeArea` / `enterScene` | 当前平台枚举、安全区 `{ top, bottom }`、最近一次入口场景字符串 |
 | `lastShowInfo` | 最近一次冷启动或切回前台的不可变 `PlatformShowInfo`（`scene`、`launchFrom`、`location`、`isFromSidebar`） |
 | `addShowListener(listener)` / `removeShowListener(listener)` | 多播订阅／退订回前台快照刷新；单个监听者抛异常会被隔离记录 |
-| `autoLogin()` / `login()` | 查询是否支持原生登录 / 返回 `Promise<string>` 登录码 |
+| `autoLogin()` / `login(interactive?)` | 查询是否支持原生登录 / 返回 `Promise<string>` 登录码。省略参数沿用原渠道行为，抖音与快手可传 false 静默取码，详见[后台登录](Login.md) |
 | `showRewardAd(callback)` / `showInterstitialAd(callback?)` | 播放激励广告／展示插屏广告（两者共享互斥锁） |
 | `checkScene(callback)` / `checkSidebarAvailableAsync()` | 回调版／Promise 版检查侧边栏入口是否可用 |
 | `navigateToScene(options?)` / `navigateToSidebarAsync(options?)` | 回调版／Promise 版跳转侧边栏入口 |

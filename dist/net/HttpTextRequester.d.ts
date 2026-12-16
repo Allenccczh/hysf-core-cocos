@@ -1,3 +1,4 @@
+import type { RequestSignal } from "./RequestSignal.js";
 export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE";
 export interface HttpRequestOptions {
     /** 单次请求超时时间（毫秒），默认 8000。 */
@@ -6,6 +7,10 @@ export interface HttpRequestOptions {
     retryCount?: number;
     /** 非超时失败后的重试间隔（毫秒），默认 0。 */
     retryIntervalMs?: number;
+    /** 超时重试是否也等待 retryIntervalMs，默认立即重试。 */
+    delayAfterTimeout?: boolean;
+    /** 取消当前传输和后续重试。 */
+    signal?: RequestSignal;
     /** 可选的外部请求日志回调。 */
     requestLogger?: (message: string) => void;
     /** HTTP 请求方法，默认 GET。 */
@@ -21,6 +26,8 @@ export interface NormalizedHttpRequestOptions {
     readonly timeoutMs: number;
     readonly retryCount: number;
     readonly retryIntervalMs: number;
+    readonly delayAfterTimeout: boolean;
+    readonly signal?: RequestSignal;
     readonly requestLogger: (message: string) => void;
     readonly method: HttpMethod;
     readonly headers: Record<string, string>;

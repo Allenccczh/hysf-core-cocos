@@ -5,6 +5,8 @@ import {
     ConfigCommand,
     LoadPipeline,
     LoginCommand,
+    LoginService,
+    StageControl,
     PortalLoginCommand,
     PortalError,
     ShortConnect,
@@ -21,6 +23,7 @@ import {
 } from "@hysf/core-cocos";
 import type { AppConfigItem, PlatformAuthState, PlatformBase, PlatformShowInfo } from "@hysf/core-cocos";
 import { runCoreModulesSmokeTest, toggleVerboseCoreLogs } from "./CoreModulesSmokeTest";
+import { CloudSaveTestPanel } from "./CloudSaveTestPanel";
 import { bootstrapPlatform } from "./PlatformBootstrap";
 import { CURRENT_GAME_ID, TEST_ALBUM_IMAGE_PATH } from "./QuickStartAppConfigs";
 
@@ -46,7 +49,7 @@ const VARIANT_PRESETS: ReadonlyArray<{ label: string; gameID: number | null; pla
 ];
 
 const GRID_START_Y = 304;
-const GRID_ROW_STEP = 50;
+const GRID_ROW_STEP = 47;
 const GRID_COL_X = [-166, 166] as const;
 const BUTTON_WIDTH = 316;
 const BUTTON_HEIGHT = 42;
@@ -153,6 +156,9 @@ export class PlatformSdkTest extends Component {
     private m_infoLabel?: Label;
     private m_platform?: PlatformBase;
     private m_unsubscribeShow?: () => void;
+    private m_unsubscribeStage?: () => void;
+    private m_savePanel?: CloudSaveTestPanel;
+    private m_loginTask?: Promise<string>;
     private readonly m_buttonBindings: ButtonBinding[] = [];
     private m_busy = false;
     private m_targetFrameRate = 60;
@@ -196,6 +202,9 @@ export class PlatformSdkTest extends Component {
             }
 
             this.buildButtonGrid(sdk);
+            // 仅测试场景自动恢复，正式接入由业务选择时机。
+            const stage = StageControl.getInstance();
+            this.m_unsubscribeStage = stage.onCloudProgressAvailable(() => stage.restoreCloudProgress());
             this.refreshInfoBanner("启动");
             this.m_statusLabel.string = `初始化完成（${appConfig.name}），可点击下方按钮逐项测试`;
             this.setInteractable(true);
@@ -221,6 +230,7 @@ export class PlatformSdkTest extends Component {
             moduleManager.stop();
         }
         this.m_unsubscribeShow?.();
+        this.m_unsubscribeStage?.();
         this.m_unsubscribeShow = undefined;
         for (const { button, onClick } of this.m_buttonBindings) {
             button?.node?.off(Button.EventType.CLICK, onClick, this);
@@ -228,7 +238,7 @@ export class PlatformSdkTest extends Component {
         this.m_buttonBindings.length = 0;
     }
 
-    // 调整标题、平台栏、实时状态栏与底部结果栏布局，留出 11×2 测试按钮网格。
+    // 调整标题、平台栏、实时状态栏与底部结果栏布局。
     private layoutHeaderAndStatus(): void {
         const titleNode = this.node.getChildByName("Title");
         if (titleNode) {
@@ -257,7 +267,7 @@ export class PlatformSdkTest extends Component {
         configureLabelStyle(this.m_statusLabel, 20, 27);
     }
 
-    // 复用场景按钮样式，按 11 行 × 2 列生成全部平台能力测试按钮。
+    // 复用场景按钮样式，按两列生成平台能力测试按钮。
     private buildButtonGrid(platform: PlatformBase): void {
         const specs: ButtonSpec[] = [
             { name: "Login", label: "测试登录", existingButton: this.m_loginButton, onClick: this.testLogin },
@@ -284,6 +294,7 @@ export class PlatformSdkTest extends Component {
             { name: "ChannelExtra", label: this.getChannelExtensionLabel(platform), onClick: this.testChannelExtension },
             { name: "CoreSmoke", label: "自检底层模块", onClick: this.testCoreModules },
             { name: "ToggleLog", label: "切换诊断日志", onClick: this.testToggleVerboseLogs },
+            { name: "CloudSave", label: "云存档测试", onClick: this.openCloudSave },
         ];
 
         specs.forEach((spec, index) => {
@@ -291,7 +302,9 @@ export class PlatformSdkTest extends Component {
             const col = index % 2;
             const button = spec.existingButton ?? this.cloneTestButton(spec.name);
             const node = button.node;
-            configureNodeRect(node, GRID_COL_X[col], GRID_START_Y - row * GRID_ROW_STEP, BUTTON_WIDTH, BUTTON_HEIGHT);
+            const last = index === specs.length - 1;
+            configureNodeRect(node, last ? 0 : GRID_COL_X[col], GRID_START_Y - row * GRID_ROW_STEP,
+                last ? 648 : BUTTON_WIDTH, BUTTON_HEIGHT);
 
             const labelNode = node.getChildByName("Label");
             if (labelNode) {
@@ -390,45 +403,79 @@ export class PlatformSdkTest extends Component {
         return value;
     }
 
-    // 由业务决定登录步骤，桌面和浏览器只下载配置并登录游戏服。
-    private testLogin(): void {
-        void this.runTest("登录", async (platform) => {
-            const configUrl = AppConfig.getAppConfig().configUrl;
-            if (!configUrl?.trim()) return "请先配置远程配置地址";
-            const type = platform.platformType;
-            const debug = type === PLATFORM_TYPE.WINDOWS || type === PLATFORM_TYPE.WEBMOBILE;
-            if (debug && !this.m_debugAccount.trim()) return "请配置调试账号";
-            if (CommandScheduler.getInstance().hasPendingCommands) return "有命令正在执行，请稍后重试";
+    // 测试页复用当前场景，返回时保留云存档开关和登录。
+    private openCloudSave(): void {
+        this.m_savePanel ??= new CloudSaveTestPanel(this.node, this.m_loginButton,
+            () => this.ensureLogin(), () => this.setSavePageVisible(false));
+        this.setSavePageVisible(true);
+    }
 
-            const config = new ConfigCommand(configUrl, type);
-            const portal = debug ? undefined : PortalLoginCommand.createDeferred(() => {
-                this.requireUrl(config.result!.serverUrl, "serverUrl");
-                return this.requireUrl(config.result!.portalUrl, "portalUrl");
-            });
-            const login = LoginCommand.createDeferred(() => {
-                ShortConnect.initialize(this.requireUrl(config.result!.serverUrl, "serverUrl"));
-                return portal ? portal.result! : { accountName: this.m_debugAccount.trim() };
-            });
-            const { tracker, accepted } = LoadPipeline.enqueue([
-                { id: "config", command: config },
-                ...(portal ? [{ id: "portalLogin", command: portal, dependsOn: ["config"] }] : []),
-                { id: "login", command: login, dependsOn: [portal ? "portalLogin" : "config"] },
-            ]);
-            if (!accepted) return "登录命令未加入队列";
-            while (!tracker.isFinished) {
-                await new Promise<void>(resolve => setTimeout(resolve, 16));
-            }
-            const failure = tracker.firstFailure;
-            if (failure instanceof PortalError || failure instanceof ShortConnectError) {
-                const stage = failure instanceof PortalError ? "Portal" : "游戏服";
-                return `${stage}登录失败（${failure.code}）${failure.message}`;
-            }
-            if (tracker.isFailed) {
-                const stage = config.failure ? "配置加载" : portal?.failure ? "平台登录" : "游戏服登录";
-                return `${stage}失败：${failure instanceof Error ? failure.message : "请查看日志"}`;
-            }
-            return login.result ? `登录成功  ·  playerID = ${login.result.playerID}` : "登录已取消";
+    // 保留顶部平台信息，首页与云存档表单互斥显示。
+    private setSavePageVisible(visible: boolean): void {
+        for (const { button } of this.m_buttonBindings) button.node.active = !visible;
+        this.m_infoLabel!.node.active = !visible;
+        this.m_statusLabel.node.active = !visible;
+        this.node.getChildByName("Title")!.getComponent(Label)!.string = visible ? "云存档测试" : "平台 SDK 测试";
+        this.m_savePanel!.setVisible(visible, !!this.m_loginTask);
+    }
+
+    // 首页和云存档测试页共享一次登录。
+    private testLogin(): void {
+        void this.runTest("登录", () => this.ensureLogin());
+    }
+
+    // 登录进行中复用请求，成功后复用已确认的玩家编号。
+    private ensureLogin(): Promise<string> {
+        if (this.m_loginTask) return this.m_loginTask;
+        if (LoginService.currentLogin) return Promise.resolve(`已登录 · playerID = ${LoginService.currentLogin.playerID}`);
+        this.m_loginTask = this.loginWithConfig(this.m_platform!).catch(cause => {
+            error("[PlatformSdkTest] 登录失败", cause);
+            return "登录失败，请查看控制台";
+        }).then(message => {
+            this.m_loginTask = undefined;
+            if (isValid(this, true)) this.m_savePanel?.onLoginFinished(message);
+            return message;
         });
+        return this.m_loginTask;
+    }
+
+    // 桌面和浏览器只下载配置并登录游戏服。
+    private async loginWithConfig(platform: PlatformBase): Promise<string> {
+        const configUrl = AppConfig.getAppConfig().configUrl;
+        if (!configUrl?.trim()) return "请先配置远程配置地址";
+        const type = platform.platformType;
+        const debug = type === PLATFORM_TYPE.WINDOWS || type === PLATFORM_TYPE.WEBMOBILE;
+        if (debug && !this.m_debugAccount.trim()) return "请配置调试账号";
+        if (CommandScheduler.getInstance().hasPendingCommands) return "有命令正在执行，请稍后重试";
+
+        const config = new ConfigCommand(configUrl, type);
+        const portal = debug ? undefined : PortalLoginCommand.createDeferred(() => {
+            this.requireUrl(config.result!.serverUrl, "serverUrl");
+            return this.requireUrl(config.result!.portalUrl, "portalUrl");
+        });
+        const login = LoginCommand.createDeferred(() => {
+            ShortConnect.initialize(this.requireUrl(config.result!.serverUrl, "serverUrl"));
+            return portal ? portal.result! : { accountName: this.m_debugAccount.trim() };
+        });
+        const { tracker, accepted } = LoadPipeline.enqueue([
+            { id: "config", command: config },
+            ...(portal ? [{ id: "portalLogin", command: portal, dependsOn: ["config"] }] : []),
+            { id: "login", command: login, dependsOn: [portal ? "portalLogin" : "config"] },
+        ]);
+        if (!accepted) return "登录命令未加入队列";
+        while (!tracker.isFinished) {
+            await new Promise<void>(resolve => setTimeout(resolve, 16));
+        }
+        const failure = tracker.firstFailure;
+        if (failure instanceof PortalError || failure instanceof ShortConnectError) {
+            const stage = failure instanceof PortalError ? "Portal" : "游戏服";
+            return `${stage}登录失败（${failure.code}）${failure.message}`;
+        }
+        if (tracker.isFailed) {
+            const stage = config.failure ? "配置加载" : portal?.failure ? "平台登录" : "游戏服登录";
+            return `${stage}失败：${failure instanceof Error ? failure.message : "请查看日志"}`;
+        }
+        return login.result ? `登录成功  ·  playerID = ${login.result.playerID}` : "登录已取消";
     }
 
     // 测试原生好友分享或浏览器模拟分享，不等待回调，拉起即完成测试。

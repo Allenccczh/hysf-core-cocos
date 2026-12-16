@@ -1,4 +1,5 @@
 import { requestAck } from "../net/HttpJsonRequester.js";
+import type { RequestSignal } from "../net/RequestSignal.js";
 import { PLATFORM_TYPE } from "../PlatformType.js";
 
 interface PortalAck {
@@ -19,11 +20,11 @@ export class PortalError extends Error {
 // 将平台临时凭证兑换为游戏账号。
 export class Portal {
     // 按当前渠道发送凭证并解析账号中的平台身份。
-    public static async loginAsync(url: string, type: PLATFORM_TYPE, portalAppID: number, code: string) {
+    public static async loginAsync(url: string, type: PLATFORM_TYPE, portalAppID: number, code: string, signal?: RequestSignal) {
         const data = type === PLATFORM_TYPE.WECHAT
             ? { portalAppID, chid: 1, subchid: "", code }
             : { portalAppID, code };
-        const { ack } = await requestAck<PortalAck>(url, data, 10000, 0);
+        const { ack } = await requestAck<PortalAck>(url, data, 10000, 0, { signal });
         if (ack.code !== 0) {
             throw new PortalError(ack.code, ack.message ?? "");
         }

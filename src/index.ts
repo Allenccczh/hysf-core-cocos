@@ -55,6 +55,8 @@ export { TimeAssit } from "./common/TimeAssit.js";
 export { CoreRecord, RecordType } from "./record/Record.js";
 export type { RecordChangeEvent } from "./record/Record.js";
 export { RecordControl } from "./record/RecordControl.js";
+export { StageControl } from "./stage/StageControl.js";
+export { SaveManager } from "./save/SaveManager.js";
 
 // Net
 export { HttpJsonRequester } from "./net/HttpJsonRequester.js";
@@ -63,6 +65,8 @@ export type { BaseAck } from "./net/ShortConnect.js";
 export type { JsonArray, JsonObject, JsonValue } from "./net/HttpJsonRequester.js";
 export { HttpRequestTimeoutError, HttpTextRequester } from "./net/HttpTextRequester.js";
 export type { HttpMethod, HttpRequestOptions } from "./net/HttpTextRequester.js";
+export { RequestController } from "./net/RequestSignal.js";
+export type { RequestSignal } from "./net/RequestSignal.js";
 
 // Config
 export { ConfigCommand } from "./config/ConfigCommand.js";
@@ -75,7 +79,8 @@ export { PortalLoginService } from "./login/PortalLoginService.js";
 export type { PortalLoginResult } from "./login/PortalLoginService.js";
 export { LoginCommand } from "./login/LoginCommand.js";
 export { LoginService } from "./login/LoginService.js";
-export type { LoginAck, LoginResult } from "./login/LoginService.js";
+export type { BackgroundLoginOptions, LoginAck, LoginResult } from "./login/LoginService.js";
+export type { LoginRecord } from "./login/LoginSave.js";
 export { PortalError } from "./login/Portal.js";
 
 // Load

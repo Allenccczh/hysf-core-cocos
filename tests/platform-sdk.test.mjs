@@ -479,6 +479,8 @@ describe("PlatformManager and Channel Adapters", () => {
         assert.equal(await ksPlatform.checkSidebarAvailableAsync(), true);
         assert.equal(await ksPlatform.login(), "ks-code");
         assert.equal(loginForce, true);
+        assert.equal(await ksPlatform.login(false), "ks-code");
+        assert.equal(loginForce, false);
         const ksAdRes = await new Promise((resolve) => ksPlatform.showRewardAd(resolve));
         assert.equal(ksAdRes, false);
         assert.equal(ksRewardUnit, "legacy-ks-reward");

@@ -5,6 +5,7 @@
     "strict": true,
     "experimentalDecorators": true,
     "declaration": true,
+    "stripInternal": true,
     "noEmitOnError": true,
     "rootDir": "src",
     "outDir": "dist"

@@ -31,5 +31,4 @@ export declare class CoreRecord {
     increment(type?: RecordType, count?: number): void;
     reset(deadline: number, value: number): void;
     private isValidAt;
-    private persistAndCommit;
 }

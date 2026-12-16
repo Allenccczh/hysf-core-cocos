@@ -1,5 +1,6 @@
 import { LocalStorage } from "../common/Storage/LocalStorage.js";
 import { TimeAssit } from "../common/TimeAssit.js";
+import { isInt32 } from "../net/HttpJsonRequester.js";
 
 /** 定义记录累加后采用的有效期周期。 */
 export enum RecordType {
@@ -44,7 +45,7 @@ export function tryParseRecordState(serialized: string | null): { value: number;
 
     const parsedValue = Number(valueText);
     const parsedDeadline = Number(deadlineText);
-    if (!Number.isSafeInteger(parsedValue) || !Number.isSafeInteger(parsedDeadline)) {
+    if (!isInt32(parsedValue) || !isInt32(parsedDeadline)) {
         return null;
     }
     return { value: parsedValue, deadline: parsedDeadline };
@@ -78,8 +79,8 @@ export class CoreRecord {
 
     // 按指定周期累加记录值并立即持久化；已过期的旧值按 0 参与本次累加。
     public increment(type: RecordType = RecordType.Normal, count = 1): void {
-        if (!Number.isInteger(count)) {
-            throw new RangeError(`Record.increment() count must be an integer. Received: ${count}.`);
+        if (!isInt32(count)) {
+            throw new RangeError(`Record.increment() count must be an Int32. Received: ${count}.`);
         }
 
         const currentTime = TimeAssit.getCurrentTime();
@@ -103,36 +104,32 @@ export class CoreRecord {
 
         const currentValue = this.isValidAt(currentTime) ? this.m_value : 0;
         const nextValue = currentValue + count;
-        if (!Number.isSafeInteger(nextValue)) {
+        if (!isInt32(nextValue)) {
             throw new RangeError(`Record value overflow: ${currentValue} + ${count}.`);
         }
-        this.persistAndCommit(nextDeadline, nextValue);
+        this.reset(nextDeadline, nextValue);
     }
 
     // 用指定的截止时间（Unix 秒，0 表示永久）与整数值完整覆盖记录并立即持久化。
     public reset(deadline: number, value: number): void {
-        if (!Number.isSafeInteger(deadline) || deadline < 0) {
-            throw new RangeError(`Record.reset() deadline must be a non-negative integer. Received: ${deadline}.`);
+        if (!isInt32(deadline) || deadline < 0) {
+            throw new RangeError(`Record.reset() deadline must be a non-negative Int32. Received: ${deadline}.`);
         }
-        if (!Number.isSafeInteger(value)) {
-            throw new RangeError(`Record.reset() value must be a safe integer. Received: ${value}.`);
+        if (!isInt32(value)) {
+            throw new RangeError(`Record.reset() value must be an Int32. Received: ${value}.`);
         }
-        this.persistAndCommit(deadline, value);
+        this.applyState(deadline, value);
+        this.m_onChanged({ key: this.key, customKey: this.customKey, value, deadline });
     }
 
     private isValidAt(timeSeconds: number): boolean {
         return this.m_deadline === 0 || this.m_deadline > timeSeconds;
     }
 
-    private persistAndCommit(nextDeadline: number, nextValue: number): void {
+    /** @internal 原地保存已校验的状态，云端合并不会触发本地变更事件。 */
+    public applyState(nextDeadline: number, nextValue: number): void {
         LocalStorage.setString(this.m_storageKey, `${nextValue}${STATE_SEPARATOR}${nextDeadline}`);
         this.m_deadline = nextDeadline;
         this.m_value = nextValue;
-        this.m_onChanged({
-            key: this.key,
-            customKey: this.customKey,
-            value: this.m_value,
-            deadline: this.m_deadline,
-        });
     }
 }

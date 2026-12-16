@@ -137,7 +137,7 @@ export abstract class PlatformBase {
     }
 
     // 向原生 SDK 获取登录码。
-    public login(): Promise<string> {
+    public login(interactive?: boolean): Promise<string> {
         this.logInfo("登录开始。");
         const sdk = this.m_sdk;
         if (!sdk?.login) {
@@ -145,9 +145,13 @@ export abstract class PlatformBase {
             this.logWarn("登录失败：当前平台不支持原生登录。", error);
             return Promise.reject(error);
         }
+        const options = this.getLoginOptions();
+        if (interactive !== undefined && (this.platformType === PLATFORM_TYPE.BYTEDANCE || this.platformType === PLATFORM_TYPE.KUAISHOU)) {
+            options.force = interactive;
+        }
         return new Promise((resolve, reject) => {
             sdk.login?.({
-                ...this.getLoginOptions(),
+                ...options,
                 success: ({ code }) => {
                     if (code) {
                         this.logInfo("登录成功。");

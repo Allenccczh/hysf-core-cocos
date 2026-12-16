@@ -42,7 +42,7 @@ export declare abstract class PlatformBase {
     get lastShowInfo(): PlatformShowInfo;
     addShowListener(listener: PlatformShowListener): () => void;
     removeShowListener(listener: PlatformShowListener): void;
-    login(): Promise<string>;
+    login(interactive?: boolean): Promise<string>;
     autoLogin(): boolean;
     setFrameRate(frameRate: number): void;
     checkScene(callback: PlatformResultCallback): void;

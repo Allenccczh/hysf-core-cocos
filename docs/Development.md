@@ -75,8 +75,21 @@ npm --prefix examples/platform-sdk-test ci --install-links
 用 **Cocos Creator 3.8.8** 打开 `examples/platform-sdk-test`，在资源管理器双击 `PlatformSdkTest`，选择浏览器预览：
 
 - 桌面浏览器显示 `WINDOWS`，移动浏览器显示 `WEBMOBILE`。
-- 场景运行时会自动按 12×2 网格铺齐全部 Cocos 平台能力入口（登录、分享、激励／插屏广告、侧边栏检测与跳转、桌面快捷方式查询与添加、用户授权／设置／资料、订阅消息查询与请求、短振动、帧率切换、云存储、保存相册、版本更新管理器、场景上报与环境信息、`ContentVariant` 变体切换、渠道特有能力），并在末行提供 **自检底层模块**（一键验证 `CoreLog`/`EventBus`/`Record`/`TimeAssit`/`ModuleManager`/`CommandScheduler`/`LoadPipeline`/`UIManager`/`SafeAreaFitter`/`AudioManager`）与 **切换诊断日志**（运行时开关 `Resource`/`Pool`/`Load`/`Command` 分类日志）。
+- 场景运行时会自动按两列铺齐全部 Cocos 平台能力入口（登录、分享、激励／插屏广告、侧边栏检测与跳转、桌面快捷方式查询与添加、用户授权／设置／资料、订阅消息查询与请求、短振动、帧率切换、云存储、保存相册、版本更新管理器、场景上报与环境信息、`ContentVariant` 变体切换、渠道特有能力），并提供 **自检底层模块**（一键验证 `CoreLog`/`EventBus`/`Record`/`TimeAssit`/`ModuleManager`/`CommandScheduler`/`LoadPipeline`/`UIManager`/`SafeAreaFitter`/`AudioManager`）与 **切换诊断日志**（运行时开关 `Resource`/`Pool`/`Load`/`Command` 分类日志）。末行进入 **云存档测试**。
 - 在浏览器预览中，激励广告与分享返回模拟成功，`ContentVariant` 可切换预览变体，其余原生小游戏能力会按不支持处理并输出 `[Core.Platform] <CHANNEL> ...` 诊断日志。
+
+### 云存档验证
+
+在 PlatformSdkTest 点击“云存档测试”。开关立即生效，返回首页不会关闭。可先开启再回首页测试登录，也可登录后开启。两页复用一次登录，浏览器沿用远程配置，测试场景自动恢复领先的关卡。正式游戏由业务决定恢复时机。
+
+填写关卡或 Key、可选 CustomKey 和永久记录 Value。切换键名只预览本地值。点击同步才提交，开启且未登录时会启动登录。提交提示不代表服务器已确认。
+
+本机 8300 测试服启动后，在包根目录单独运行以下命令。每次会新建一个 qaSave 前缀的调试账号并保留在测试库中。脚本用进程内临时存储模拟重启，独立回读同一账号验证上传，无需调整示例的配置。
+
+```powershell
+npm run build
+node --import ./tests/register-cc-mock.mjs tests/save-8300.mjs
+```
 
 ### 渠道真机测试
 

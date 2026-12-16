@@ -21,13 +21,13 @@ export class PortalError extends Error {
 // 将平台临时凭证兑换为游戏账号。
 export class Portal {
     // 按当前渠道发送凭证并解析账号中的平台身份。
-    static loginAsync(url, type, portalAppID, code) {
+    static loginAsync(url, type, portalAppID, code, signal) {
         return __awaiter(this, void 0, void 0, function* () {
             var _a;
             const data = type === PLATFORM_TYPE.WECHAT
                 ? { portalAppID, chid: 1, subchid: "", code }
                 : { portalAppID, code };
-            const { ack } = yield requestAck(url, data, 10000, 0);
+            const { ack } = yield requestAck(url, data, 10000, 0, { signal });
             if (ack.code !== 0) {
                 throw new PortalError(ack.code, (_a = ack.message) !== null && _a !== void 0 ? _a : "");
             }
