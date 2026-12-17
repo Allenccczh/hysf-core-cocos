@@ -1,4 +1,4 @@
-/** 内置日志功能分类，与 Unity 版 LogCategory 保持一致并补充 Net 分类。 */
+/** 内置日志功能分类。两端保留各自已有的枚举值。 */
 export declare enum LogCategory {
     Stage = 0,
     Login = 1,
@@ -11,6 +11,8 @@ export declare enum LogCategory {
     Command = 8,
     Audio = 10,
     Net = 11,
-    Config = 12
+    Config = 12,
+    Record = 13,
+    Save = 14
 }
 export declare function isValidLogCategory(category: unknown): category is LogCategory;

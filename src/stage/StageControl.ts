@@ -72,7 +72,7 @@ export class StageControl extends Singleton {
             request => this.canSend(request.stage),
             request => {
                 this.m_cloudProgress = request.stage;
-                CoreLog.log(LogCategory.Stage, `[StageControl] 关卡进度上传成功，stage=${request.stage}。`);
+                CoreLog.log(LogCategory.Save, `[StageControl] 关卡进度上传成功，stage=${request.stage}。`);
             });
         if (!this.canRestore()) {
             this.enqueueProgress();

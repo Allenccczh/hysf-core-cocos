@@ -96,7 +96,7 @@ export class RecordControl extends Singleton {
                 }
             }
             catch (error) {
-                CoreLog.warn(LogCategory.Login, "Record 索引损坏。", error);
+                CoreLog.warn(LogCategory.Record, "Record 索引损坏。", error);
             }
         }
         return this.m_index;
@@ -134,7 +134,7 @@ export class RecordControl extends Singleton {
         if (this.m_cloudLayouts.get(key) === (customKey ? "custom" : "plain"))
             return true;
         this.m_conflicts.add(record);
-        CoreLog.warn(LogCategory.Login, "[Record] 同一 key 混用了空与非空 customKey，仅本地保存。", key, customKey);
+        CoreLog.warn(LogCategory.Save, "[Record] 同一 key 混用了空与非空 customKey，仅本地保存。", key, customKey);
         return false;
     }
     // 所有键共享一条队列，出队时再次检查有效期。
@@ -164,7 +164,7 @@ export class RecordControl extends Singleton {
         const remote = new Map();
         for (const item of cloud) {
             if (!validIdentity(item.key, item.customKey)) {
-                CoreLog.warn(LogCategory.Login, "[Record] 跳过不符合协议的云端键名。");
+                CoreLog.warn(LogCategory.Save, "[Record] 跳过不符合协议的云端键名。");
                 continue;
             }
             rememberLayout(this.m_cloudLayouts, item.key, item.customKey);
@@ -203,7 +203,7 @@ export class RecordControl extends Singleton {
             this.m_events.publish("applied");
         }
         catch (error) {
-            CoreLog.error(LogCategory.Login, "[Record] 云端记录通知失败。", error);
+            CoreLog.error(LogCategory.Save, "[Record] 云端记录通知失败。", error);
         }
     }
     // 隔离业务监听异常。
@@ -212,7 +212,7 @@ export class RecordControl extends Singleton {
             this.m_events.publish("changed", event);
         }
         catch (error) {
-            CoreLog.warn(LogCategory.Stage, "[Core.Record] 处理记录变更通知异常。", error);
+            CoreLog.warn(LogCategory.Record, "[Core.Record] 处理记录变更通知异常。", error);
         }
     }
 }

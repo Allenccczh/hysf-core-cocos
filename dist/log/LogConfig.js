@@ -8,6 +8,8 @@ const DEFAULT_CATEGORY_FLAGS = {
     [LogCategory.Audio]: true,
     [LogCategory.Net]: true,
     [LogCategory.Config]: true,
+    [LogCategory.Record]: true,
+    [LogCategory.Save]: true,
     [LogCategory.Resource]: false,
     [LogCategory.Pool]: false,
     [LogCategory.Load]: false,

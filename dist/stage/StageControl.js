@@ -60,7 +60,7 @@ export class StageControl extends Singleton {
         this.m_overLimit = false;
         this.m_uploads = new CloudUploadQueue(session, "/sc_stage/updateStage", request => this.canSend(request.stage), request => {
             this.m_cloudProgress = request.stage;
-            CoreLog.log(LogCategory.Stage, `[StageControl] 关卡进度上传成功，stage=${request.stage}。`);
+            CoreLog.log(LogCategory.Save, `[StageControl] 关卡进度上传成功，stage=${request.stage}。`);
         });
         if (!this.canRestore()) {
             this.enqueueProgress();

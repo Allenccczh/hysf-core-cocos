@@ -1,4 +1,4 @@
-/** 内置日志功能分类，与 Unity 版 LogCategory 保持一致并补充 Net 分类。 */
+/** 内置日志功能分类。两端保留各自已有的枚举值。 */
 export var LogCategory;
 (function (LogCategory) {
     LogCategory[LogCategory["Stage"] = 0] = "Stage";
@@ -13,6 +13,8 @@ export var LogCategory;
     LogCategory[LogCategory["Audio"] = 10] = "Audio";
     LogCategory[LogCategory["Net"] = 11] = "Net";
     LogCategory[LogCategory["Config"] = 12] = "Config";
+    LogCategory[LogCategory["Record"] = 13] = "Record";
+    LogCategory[LogCategory["Save"] = 14] = "Save";
 })(LogCategory || (LogCategory = {}));
 const VALID_CATEGORIES = new Set([
     LogCategory.Stage,
@@ -27,6 +29,8 @@ const VALID_CATEGORIES = new Set([
     LogCategory.Audio,
     LogCategory.Net,
     LogCategory.Config,
+    LogCategory.Record,
+    LogCategory.Save,
 ]);
 // 检查值是否为已定义的内置日志分类枚举。
 export function isValidLogCategory(category) {

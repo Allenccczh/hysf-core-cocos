@@ -60,7 +60,7 @@ export function readLoginSave(text) {
         };
     }
     catch (error) {
-        CoreLog.warn(LogCategory.Login, "[LoginService] 登录存档解析失败，保留本地数据。", error);
+        CoreLog.warn(LogCategory.Save, "[LoginService] 登录存档解析失败，保留本地数据。", error);
         return { isNew: null, stage: null, recordList: null };
     }
 }

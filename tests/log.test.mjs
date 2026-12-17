@@ -77,6 +77,24 @@ describe("CoreLog and LogConfig", () => {
         assert.throws(() => CoreLog.log("   ", "bad tag"), /empty or whitespace/);
     });
 
+    it("Record 和 Save 默认开启，可独立于 Net 切换", () => {
+        assert.equal(LogCategory.Record, 13);
+        assert.equal(LogCategory.Save, 14);
+        const config = LogConfig.createDefault({ categories: { [LogCategory.Net]: false } });
+        CoreLog.configure(config);
+        CoreLog.log(LogCategory.Net, "hidden");
+        CoreLog.log(LogCategory.Record, "record");
+        CoreLog.log(LogCategory.Save, "save");
+        config.setEnabled(LogCategory.Record, false);
+        CoreLog.warn(LogCategory.Record, "hidden");
+        CoreLog.warn(LogCategory.Save, "save");
+        config.setEnabled(LogCategory.Save, false).setEnabled(LogCategory.Record, true);
+        CoreLog.warn(LogCategory.Save, "hidden");
+        CoreLog.warn(LogCategory.Record, "record");
+        assert.deepEqual(logs, [["record"], ["save"]]);
+        assert.deepEqual(warns, [["save"], ["record"]]);
+    });
+
     it("controls PlatformBase diagnostic logs via LogCategory.Platform", () => {
         const config = LogConfig.createDefault({ categories: { [LogCategory.Platform]: false } });
         CoreLog.configure(config);

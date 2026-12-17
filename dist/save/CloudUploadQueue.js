@@ -45,7 +45,7 @@ export class CloudUploadQueue {
                 catch (error) {
                     if (signal.aborted)
                         return;
-                    CoreLog.warn(LogCategory.Net, `[CloudSave] ${this.m_path} 上传失败，保留本地数据。`, error);
+                    CoreLog.warn(LogCategory.Save, `[CloudSave] ${this.m_path} 上传失败，保留本地数据。`, error);
                 }
                 this.m_pending.shift();
             }

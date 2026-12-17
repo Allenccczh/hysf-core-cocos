@@ -1,5 +1,5 @@
 import { Button, Color, EditBox, error, instantiate, Label, Node, Sprite, UITransform } from "cc";
-import { LoginService, RecordControl, SaveManager, StageControl } from "@hysf/core-cocos";
+import { doRecord, LoginService, RecordControl, SaveManager, StageControl } from "@hysf/core-cocos";
 
 // 校验用户输入的十进制整数，避免 Number 将空串和指数当成有效值。
 function parseInteger(text: string): number | null {
@@ -7,7 +7,7 @@ function parseInteger(text: string): number | null {
     return /^[+-]?\d+$/.test(text) && value >= -2147483648 && value <= 2147483647 ? value : null;
 }
 
-// 云存档点测页，输入阶段只预览本地值，点击同步才提交。
+// 存档与业务日志分别提交，共用首页登录状态。
 export class CloudSaveTestPanel {
     private readonly m_root = new Node("CloudSavePanel");
     private readonly m_login: Label;
@@ -16,6 +16,9 @@ export class CloudSaveTestPanel {
     private readonly m_key: EditBox;
     private readonly m_custom: EditBox;
     private readonly m_value: EditBox;
+    private readonly m_reason: EditBox;
+    private readonly m_customReason: EditBox;
+    private readonly m_customData: EditBox;
     private readonly m_progress: Label;
     private readonly m_local: Label;
     private readonly m_result: Label;
@@ -28,19 +31,24 @@ export class CloudSaveTestPanel {
     ) {
         this.m_root.layer = parent.layer;
         this.m_root.parent = parent;
-        this.m_login = this.label("LoginStatus", "", -150, 324, 336);
-        this.m_switch = this.button("ToggleCloud", "", 176, 324, 288, () => this.toggle());
-        this.m_progress = this.label("Progress", "", 0, 242, 640);
-        this.m_stage = this.input("Stage", "关卡进度", "填写已解锁的序号", 178);
-        this.m_local = this.label("LocalRecord", "", 0, 82, 640);
-        this.m_key = this.input("Key", "Key", "记录主键", 18);
-        this.m_custom = this.input("CustomKey", "CustomKey", "可留空", -56);
-        this.m_value = this.input("Value", "Value", "永久记录的整数值", -130);
+        this.m_login = this.label("LoginStatus", "", -150, 338, 336);
+        this.m_switch = this.button("ToggleCloud", "", 176, 338, 288, () => this.toggle());
+        this.m_progress = this.label("Progress", "", 0, 274, 640);
+        this.m_stage = this.input("Stage", "关卡进度", "填写已解锁的序号", 218);
+        this.m_local = this.label("LocalRecord", "", 0, 160, 640);
+        this.m_key = this.input("Key", "Key", "记录主键", 104);
+        this.m_custom = this.input("CustomKey", "CustomKey", "可留空", 40);
+        this.m_value = this.input("Value", "Value", "永久记录的整数值", -24);
         this.m_key.node.on(EditBox.EventType.TEXT_CHANGED, this.preview, this);
         this.m_custom.node.on(EditBox.EventType.TEXT_CHANGED, this.preview, this);
-        this.button("Back", "返回首页", -166, -236, 308, back);
-        this.button("Sync", "同步", 166, -236, 308, () => this.submit());
-        this.m_result = this.label("Result", "", 0, -352, 640, 140);
+        this.label("LogTitle", "业务日志", 0, -82, 640);
+        this.m_reason = this.input("Reason", "Reason", "必填，如 STAGE", -138);
+        this.m_customReason = this.input("CustomReason", "CustomReason", "可留空，如 startStage", -202);
+        this.m_customData = this.input("CustomData", "CustomData", 'JSON，如 {"stageID":1001}', -266);
+        this.button("Back", "返回首页", -218, -342, 204, back);
+        this.button("Sync", "同步存档", 0, -342, 204, () => this.submit());
+        this.button("Report", "上报日志", 218, -342, 204, () => this.report());
+        this.m_result = this.label("Result", "", 0, -422, 640, 84);
     }
 
     // 生成指定大小的文字节点。
@@ -76,7 +84,7 @@ export class CloudSaveTestPanel {
 
     // 创建单行输入框，保留原始文本供提交前校验。
     private input(name: string, title: string, hint: string, y: number): EditBox {
-        this.label(name + "Title", title, -234, y, 172);
+        this.label(name + "Title", title, -234, y, 172).overflow = Label.Overflow.SHRINK;
         const node = new Node(name);
         node.layer = this.m_root.layer;
         node.setPosition(88, y);
@@ -157,6 +165,24 @@ export class CloudSaveTestPanel {
         } catch {
             this.m_local.string = "记录键名不符合协议";
         }
+    }
+
+    // 只提交日志输入，不触发登录或存档同步。
+    private report(): void {
+        const reason = this.m_reason.string.trim();
+        if (!reason) { this.m_result.string = "请填写 Reason。"; return; }
+        let data: unknown;
+        try {
+            data = JSON.parse(this.m_customData.string.trim() || "{}");
+        } catch {
+            this.m_result.string = "CustomData 必须是有效的 JSON。";
+            return;
+        }
+
+        // 登录校验和警告由 Record 处理，页面只更新提示。
+        doRecord(reason, this.m_customReason.string.trim(), data);
+        this.m_result.string = LoginService.isLoggedIn ? "已发起日志请求，请在控制台查看 [doRecord]。" :
+            this.m_loggingIn ? "正在登录，请稍后重试。" : "请先返回首页测试登录。";
     }
 
     // 同时校验两部分，输入非法时不写入另一部分。

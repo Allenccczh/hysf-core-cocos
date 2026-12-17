@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { resetCcMock, sys } from "cc";
-import { AppConfig, CommandScheduler, CoreLog, HttpRequestTimeoutError, LoginCommand, LoginService, PlatformManager,
-    RecordControl, RequestController, SaveManager, ShortConnect, StageControl, TimeAssit } from "../dist/index.js";
+import { AppConfig, CommandScheduler, CoreLog, HttpRequestTimeoutError, LogCategory, LoginCommand, LoginService, PlatformManager,
+    doRecord, RecordControl, RequestController, SaveManager, ShortConnect, StageControl, TimeAssit } from "../dist/index.js";
 import { resetAppConfigForTests } from "../dist/AppConfig.js";
 import { resetCommandSchedulerForTests } from "../dist/common/Commands/CommandScheduler.js";
 import { setLocalStorageBackendForTests } from "../dist/common/Storage/LocalStorage.js";
@@ -77,6 +77,74 @@ describe("CloudSave", () => {
         REQUESTS.length = 0;
         setLocalStorageBackendForTests(null);
         setHttpTransportForTests(null);
+    });
+
+    it("doRecord 在云存档关闭时也按协议上传业务数据字符串", async () => {
+        await LoginService.debugLoginAsync("test");
+        assert.equal(SaveManager.isCloudSaveEnabled, false);
+        const requests = [];
+        setHttpTransportForTests(async (url, options) => {
+            requests.push({ url, ...options });
+            return OK;
+        });
+        const extra = { stageID: 1001, extra: { name: '第"一"关\n' } };
+        assert.equal(doRecord("LOGIN"), undefined);
+        doRecord("STAGE", "startStage", extra);
+        doRecord("ADVERT_FINISH", "addEnergy", {});
+        await flush();
+        const details = "playerID=12, reason=STAGE, customReason=startStage";
+        const logs = CoreLog.log.mock.calls.filter(call => call.arguments[0] === LogCategory.Record)
+            .map(call => call.arguments[1]);
+        assert.ok(CoreLog.log.mock.calls.some(call => call.arguments[0] === LogCategory.Save &&
+            call.arguments[1].includes("[SaveManager] 云存档已关闭")));
+        assert.deepEqual(logs.filter(line => line?.includes(details)), [
+            "[doRecord] 开始上报，" + details,
+            "[doRecord] 上报成功，" + details,
+        ]);
+        for (const request of requests) {
+            assert.equal(request.url, SERVER + "/sc_doRecord");
+            assert.equal(request.method, "POST");
+            assert.equal(request.headers["Content-Type"], "application/json");
+        }
+        assert.deepEqual(requests.map(request => JSON.parse(request.body)), [
+            { playerID: 12, reason: "LOGIN", customReason: "", customData: "{}" },
+            { playerID: 12, reason: "STAGE", customReason: "startStage", customData: JSON.stringify(extra) },
+            { playerID: 12, reason: "ADVERT_FINISH", customReason: "addEnergy", customData: "{}" },
+        ]);
+    });
+
+    it("doRecord 跳过未登录、空白事件和不能序列化的数据", async t => {
+        const errors = t.mock.method(CoreLog, "error", () => {});
+        doRecord("LOGIN");
+        await LoginService.debugLoginAsync("test");
+        doRecord("  ");
+        const cycle = {};
+        cycle.self = cycle;
+        doRecord("STAGE", "", cycle);
+        doRecord("STAGE", "", () => {});
+        await flush();
+        assert.equal(REQUESTS.length, 0);
+        assert.equal(CoreLog.warn.mock.callCount(), 2);
+        assert.ok(CoreLog.warn.mock.calls.every(call => call.arguments[0] === LogCategory.Record));
+        assert.equal(errors.mock.callCount(), 2);
+        assert.ok(errors.mock.calls.every(call => call.arguments[0] === LogCategory.Record));
+    });
+
+    it("doRecord 在网络或业务失败后只记录错误，不重发", async t => {
+        const errors = t.mock.method(CoreLog, "error", () => {});
+        await LoginService.debugLoginAsync("test");
+        upload = () => { throw new Error("offline"); };
+        doRecord("LOGIN");
+        await flush();
+        assert.equal(REQUESTS.length, 1);
+        assert.equal(errors.mock.callCount(), 1);
+        upload = () => '{"code":1}';
+        doRecord("STAGE");
+        await flush();
+        assert.equal(REQUESTS.length, 2);
+        assert.ok(CoreLog.warn.mock.calls.some(call =>
+            call.arguments[1] === "[doRecord] 上报失败，code=1, playerID=12, reason=STAGE, customReason="));
+        assert.ok(!CoreLog.log.mock.calls.some(call => String(call.arguments[1]).includes("[doRecord] 上报成功")));
     });
 
     it("区分空档、部分无效、重复属性和旧服响应，不把错误记录当成空云端", async () => {

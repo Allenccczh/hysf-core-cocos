@@ -1,4 +1,4 @@
-/** 内置日志功能分类，与 Unity 版 LogCategory 保持一致并补充 Net 分类。 */
+/** 内置日志功能分类。两端保留各自已有的枚举值。 */
 export enum LogCategory {
     Stage = 0,
     Login = 1,
@@ -12,6 +12,8 @@ export enum LogCategory {
     Audio = 10,
     Net = 11,
     Config = 12,
+    Record = 13,
+    Save = 14,
 }
 
 const VALID_CATEGORIES = new Set<number>([
@@ -27,6 +29,8 @@ const VALID_CATEGORIES = new Set<number>([
     LogCategory.Audio,
     LogCategory.Net,
     LogCategory.Config,
+    LogCategory.Record,
+    LogCategory.Save,
 ]);
 
 // 检查值是否为已定义的内置日志分类枚举。

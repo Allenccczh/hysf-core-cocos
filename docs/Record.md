@@ -8,6 +8,23 @@ Record 基于 [LocalStorage](<Common.md#storage>) 与 [TimeAssit](<Common.md#tim
 
 默认仅保存在本地。通过 [SaveManager](Save.md) 开启云同步后，游戏服登录成功会自动合并和上传。业务无需再订阅 `onChange` 重复上报。限次依赖设备时间，不适用于服务端权威校验。
 
+## 业务日志上报
+
+[游戏服登录](Login.md)成功后，调用包入口导出的 `doRecord(reason: string, customReason: string = "", customData: unknown = {})`。业务自行决定上报时机和事件名称。
+
+```typescript
+import { doRecord } from "@hysf/core-cocos";
+
+doRecord("LOGIN");
+doRecord("STAGE", "startStage", { stageID: 1001, difficulty: 2 });
+```
+
+每次调用通过 [ShortConnect](Net.md) 向 `/sc_doRecord` 发送一次 JSON POST。请求包含当前登录的 `playerID`、事件名 `reason`、子类型 `customReason` 和 JSON 字符串 `customData`。直接传入业务对象即可，库调用 `JSON.stringify` 序列化。省略数据或传入 null 时发送 `"{}"`。
+
+上报不读写计数，也不依赖云存档开关。未登录或事件名为空白时会记录警告并跳过。调用不等待回包，失败由 CoreLog 记录，不弹窗、不重试、不补发。
+
+开启 `Record` 分类后，在控制台搜索 `[doRecord]` 可查看上报开始和业务结果。仅当服务端返回 `code=0` 时输出“上报成功”。关闭 `Net` 不影响这些日志。排查传输失败或超时时，开启 `Net` 并查看 `[Core.Net]`。日志不打印 `customData`。
+
 ## 最小使用示例
 
 ```typescript

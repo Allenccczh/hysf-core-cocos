@@ -27,7 +27,7 @@ function startSync(login: LoginResult): void {
     if (login.stage !== null) {
         StageControl.getInstance().applyLogin(login.stage, session, resume);
     } else {
-        CoreLog.warn(LogCategory.Stage, "缺少有效的 stage，本次保留本地关卡进度。");
+        CoreLog.warn(LogCategory.Save, "缺少有效的 stage，本次保留本地关卡进度。");
     }
     // 进度通知中允许关闭同步。
     if (signal.aborted) return;
@@ -35,10 +35,10 @@ function startSync(login: LoginResult): void {
     if (login.recordList !== null) {
         RecordControl.getInstance().applyLogin(login.recordList, session, resume);
     } else {
-        CoreLog.warn(LogCategory.Login, "缺少有效的 recordList，本次保留本地记录。");
+        CoreLog.warn(LogCategory.Save, "缺少有效的 recordList，本次保留本地记录。");
     }
     if (login.stage !== null && login.recordList !== null && !signal.aborted) {
-        CoreLog.log(LogCategory.Login, `[SaveManager] 云存档${resume ? "同步已恢复" : "加载完成"}，playerID=${login.playerID}。`);
+        CoreLog.log(LogCategory.Save, `[SaveManager] 云存档${resume ? "同步已恢复" : "加载完成"}，playerID=${login.playerID}。`);
     }
 }
 
@@ -51,7 +51,7 @@ export function applyLogin(login: LoginResult, lifetime?: RequestSignal): void {
     currentLogin = login;
     m_applied = false;
     if (m_enabled) startSync(login);
-    else CoreLog.log(LogCategory.Login, "[SaveManager] 云存档已关闭，跳过本次登录的存档合并。");
+    else CoreLog.log(LogCategory.Save, "[SaveManager] 云存档已关闭，跳过本次登录的存档合并。");
 }
 
 // 统一控制 Stage 和 Record 的本次运行开关，不主动发起登录。
@@ -67,7 +67,7 @@ export class SaveManager {
         m_enabled = enabled;
         if (!enabled) stopSync();
         else if (currentLogin) startSync(currentLogin);
-        else CoreLog.log(LogCategory.Login, "[SaveManager] 云存档已开启，等待游戏服登录。");
+        else CoreLog.log(LogCategory.Save, "[SaveManager] 云存档已开启，等待游戏服登录。");
     }
 }
 

@@ -29,6 +29,7 @@ export { TimeAssit } from "./common/TimeAssit.js";
 // Record
 export { CoreRecord, RecordType } from "./record/Record.js";
 export { RecordControl } from "./record/RecordControl.js";
+export { doRecord } from "./record/doRecord.js";
 export { StageControl } from "./stage/StageControl.js";
 export { SaveManager } from "./save/SaveManager.js";
 // Net

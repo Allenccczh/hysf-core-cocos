@@ -4,6 +4,8 @@
 
 在[平台初始化](QuickStart.md)后设置本次运行的开关。默认关闭，开关本身不登录。沿用已有的[单次登录、登录命令或后台登录](Login.md)即可。
 
+[日志配置](Log.md)中的 `Save` 控制云存档解析、合并与上传结果，`Net` 控制 HTTP 请求和重试明细。关闭日志不改变云存档开关。
+
 ```typescript
 import { LoginService, RecordControl, SaveManager, StageControl } from "@hysf/core-cocos";
 

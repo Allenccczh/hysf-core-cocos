@@ -18,6 +18,8 @@ const DEFAULT_CATEGORY_FLAGS: Readonly<Record<LogCategory, boolean>> = {
     [LogCategory.Audio]: true,
     [LogCategory.Net]: true,
     [LogCategory.Config]: true,
+    [LogCategory.Record]: true,
+    [LogCategory.Save]: true,
     [LogCategory.Resource]: false,
     [LogCategory.Pool]: false,
     [LogCategory.Load]: false,
